@@ -299,6 +299,7 @@
 ./internal/auth TestGrantRedeemRefusalsDB
 ./internal/auth TestGrantRedeemConcurrentDB
 ./internal/auth TestChangePasswordSignOutOtherSessionsDB
+./internal/auth TestSecondFactorSignInDB
 ./internal/auth TestSignupPolicySerializationDB
 ./internal/jellycompat TestLoginAccountNameWithHashDB
 ./internal/jellycompat TestPasswordlessAccountSignsInWithQuickConnectDB
