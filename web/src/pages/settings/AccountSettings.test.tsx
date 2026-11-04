@@ -29,6 +29,7 @@ vi.mock("@/components/appKeys/OpenInSiloSection", () => ({ OpenInSiloSection: ()
 vi.mock("./AccountSignInSection", () => ({ AccountSignInSection: () => null }));
 // The Silo app sentence asks the server whether app keys are on; it has no say here.
 vi.mock("@/components/appKeys/SignsBackInNote", () => ({ SignsBackInNote: () => null }));
+vi.mock("./AccountTwoStepSection", () => ({ AccountTwoStepSection: () => null }));
 
 vi.mock("sonner", () => ({
   toast: {
