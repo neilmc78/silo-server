@@ -600,6 +600,7 @@
 ./internal/auth TestGrantFromADeadPersonKeyDB
 ./internal/auth TestGrantSessionCannotManageKeysDB
 ./internal/auth TestChangePasswordSignOutOtherSessionsDB
+./internal/auth TestSecondFactorSignInDB
 ./internal/auth TestSignupPolicySerializationDB
 ./internal/apiv2 TestSignupCommitPolicyErrorsDB
 ./internal/auth TestJellyfinSessionDeleteFailureRollsBackRevocationPostgres
