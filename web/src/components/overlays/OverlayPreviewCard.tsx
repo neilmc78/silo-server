@@ -1,4 +1,5 @@
 import CardOverlays from "./CardOverlays";
+import { OVERLAY_PREVIEW_ART } from "./previewArt";
 import { RequestDownloadBar } from "./RequestDownloadBar";
 import {
   OVERLAY_PREVIEW_SAMPLES,
@@ -7,7 +8,6 @@ import {
   type CardOverlayPrefs,
   type OverlayPreviewVariant,
 } from "@/lib/overlays";
-import { useT, type MessageKey } from "@/i18n";
 import { carouselCardWidthClasses, type PosterSize } from "@/lib/uiCustomization";
 
 /**
@@ -17,12 +17,6 @@ import { carouselCardWidthClasses, type PosterSize } from "@/lib/uiCustomization
  */
 export type { OverlayPreviewVariant };
 
-const PLACEHOLDER_LABEL: Record<OverlayPreviewVariant, MessageKey> = {
-  movie: "web.common.overlays.previewPlaceholder.movie",
-  show: "web.common.overlays.previewPlaceholder.show",
-  requested: "web.common.overlays.previewPlaceholder.requested",
-};
-
 interface OverlayPreviewCardProps {
   prefs: CardOverlayPrefs;
   variant?: OverlayPreviewVariant;
@@ -31,8 +25,7 @@ interface OverlayPreviewCardProps {
   showPosterOverlays?: boolean;
 }
 
-// Preview used by the admin defaults editor. Renders a 2:3 poster
-// placeholder with the actual <CardOverlays /> renderer on top of it,
+// Preview used by the admin defaults editor. Renders a 2:3 sample poster with the actual <CardOverlays /> renderer on top of it,
 // fed sample data, at the width a home-row card draws at so badges show at
 // their real size.
 export function OverlayPreviewCard({
@@ -41,15 +34,18 @@ export function OverlayPreviewCard({
   posterSize = "standard",
   showPosterOverlays = true,
 }: OverlayPreviewCardProps) {
-  const t = useT();
   const data = OVERLAY_PREVIEW_SAMPLES[variant];
   const downloadPercent = showPosterOverlays ? requestDownloadBarPercent(data, prefs) : null;
   return (
     <div className={`mx-auto ${carouselCardWidthClasses(posterSize)}`}>
       <div className="bg-muted/40 relative aspect-[2/3] overflow-hidden rounded-xl border">
-        <div className="text-muted-foreground/30 flex h-full items-center justify-center text-xs font-medium tracking-wider uppercase">
-          {t(PLACEHOLDER_LABEL[variant])}
-        </div>
+        <img
+          src={OVERLAY_PREVIEW_ART[variant]}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         {downloadPercent !== null ? <RequestDownloadBar percent={downloadPercent} /> : null}
         <CardOverlays
           data={showPosterOverlays ? data : null}
