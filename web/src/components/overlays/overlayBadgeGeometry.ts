@@ -167,7 +167,12 @@ export function resolveBadge(
     formatLines: formatOverlayLines(def.id, data),
     // The viewer's own accent wins; a data-driven accent (amber for a title
     // that needs attention) comes before the badge's default.
-    accentColor: config?.accentColor ?? def.getAccent?.(data) ?? def.defaultAccent,
+    // A badge coloured by status takes its state's colour ahead of all that.
+    accentColor:
+      (config?.dynamicColor ? def.statusAccent?.(data) : null) ??
+      config?.accentColor ??
+      def.getAccent?.(data) ??
+      def.defaultAccent,
     iconId: showIcon ? candidateIcon : null,
     image: imageOnly ? null : (config?.image ?? null),
     valueImage,
