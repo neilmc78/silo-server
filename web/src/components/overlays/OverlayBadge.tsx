@@ -1,6 +1,6 @@
 import { useState, type Ref } from "react";
 
-import { OverlayIcon, overlayImageUrl, readableTextOn } from "@/lib/overlays";
+import { OverlayIcon, overlayImageUrl, readableTextOn, scoreColor } from "@/lib/overlays";
 import type { OverlayPreset } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 
@@ -116,6 +116,53 @@ export function Badge({
 
   const iconImage = showIcon && badge.image && !failedImages.has(badge.image) ? badge.image : null;
   const iconSize = length(preset.iconSize, POSTER_VARS.iconSize);
+
+  if (badge.parts && !iconImage && !labelOverride) {
+    // A logo stands about as tall as the badge's text and icons.
+    const logoHeight = iconSize;
+    return (
+      <span
+        ref={badgeRef}
+        {...dataAttributes}
+        aria-label={badge.label}
+        className={`inline-flex max-w-full min-w-0 items-center gap-1 ${preset.badgeClass}`}
+        style={{ ...preset.badgeStyle(badge.accentColor), ...geometry }}
+      >
+        {badge.parts.map((part, index) =>
+          part.kind === "logo" ? (
+            <img
+              key={index}
+              src={part.src}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              decoding="async"
+              onLoad={onMediaLoad}
+              className="block shrink-0 object-contain"
+              style={{ height: logoHeight, width: "auto" }}
+            />
+          ) : part.scoreFraction !== undefined ? (
+            <span
+              key={index}
+              aria-hidden="true"
+              className="shrink-0 rounded-full px-[0.45em] py-[0.1em] leading-tight font-bold"
+              style={{
+                background: scoreColor(part.scoreFraction),
+                color: "#111111",
+                textShadow: "none",
+              }}
+            >
+              {part.text}
+            </span>
+          ) : (
+            <span key={index} aria-hidden="true" className="shrink-0">
+              {part.text}
+            </span>
+          ),
+        )}
+      </span>
+    );
+  }
   // An uploaded image beside a rating stands for its source, so the label
   // drops the mark; the plate preset draws the mark as a chip instead.
   const sourceChip = !iconImage && preset.sourceChips && badge.sourceMark !== null;
