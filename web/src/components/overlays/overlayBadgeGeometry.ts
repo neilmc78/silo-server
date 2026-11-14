@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { WORDMARK_TEXT, badgeFontWeight, formatOverlayLines } from "@/lib/overlays";
 import type {
+  BadgePart,
   OverlayData,
   OverlayIconId,
   OverlayItemConfig,
@@ -63,6 +64,8 @@ export interface ResolvedBadge {
   valueKey: string | null;
   // The rating's source mark and bare score, when the badge has both.
   sourceMark: string | null;
+  // Logos (and text between them) drawn in place of the label.
+  parts: BadgePart[] | null;
   score: string | null;
 }
 
@@ -171,6 +174,9 @@ export function resolveBadge(
     valueKey,
     sourceMark: def.sourceMark && score !== null ? def.sourceMark : null,
     score,
+    // Logos only when the viewer turned the badge's icon on themselves, so a
+    // preset that prefers icons keeps its drawn marks.
+    parts: def.iconCapable && config?.showIcon === true ? (def.getParts?.(data) ?? null) : null,
   };
 }
 
