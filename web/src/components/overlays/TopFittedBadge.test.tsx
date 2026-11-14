@@ -50,6 +50,7 @@ function makeBadge(overrides: Partial<ResolvedBadge> = {}): ResolvedBadge {
     valueImage: null,
     valueKey: "HDR10",
     sourceMark: null,
+    parts: null,
     score: null,
     ...overrides,
   };
