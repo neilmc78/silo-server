@@ -35,6 +35,7 @@ import {
   type CustomOverlayItemOverride,
   type OverlayDef,
   type OverlayImage,
+  type OverlayCardKind,
   type OverlayItemConfig,
   type CustomOverlayPosition,
 } from "@/lib/overlays";
@@ -368,6 +369,7 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
     isOverlaySupported,
   } = useOverlayPrefs();
   const [confirmBadgeResetOpen, setConfirmBadgeResetOpen] = useState(false);
+  const [layoutKind, setLayoutKind] = useState<OverlayCardKind>("movie");
   const badgesSwitchId = useId();
 
   // Removing the profile's stored values is what puts it back on the server
@@ -477,6 +479,8 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
           shortcutsOn={quickActionsEnabled}
           images={images}
           supportsStyles={supportsStyles}
+          kind={layoutKind}
+          onKindChange={setLayoutKind}
         />
         {supportsCustomOverlays && customOverlays.length > 0 ? (
           <div className="min-w-0">
