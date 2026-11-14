@@ -62,7 +62,13 @@ export {
 export type { OverlayServerSupport } from "./schema";
 export { OVERLAY_PRESETS, PRESET_IDS, getPreset, ACCENT_PALETTE } from "./presets";
 export { applyOverlayStyle, badgeFontWeight, overlayImageUrl, readableTextOn } from "./style";
-export { POSITION_OPTIONS, CATEGORY_GROUPS, CATEGORY_META } from "./ui-constants";
+export {
+  POSITION_OPTIONS,
+  CUSTOM_POSITION_OPTIONS,
+  CATEGORY_GROUPS,
+  CATEGORY_META,
+  type CustomOverlayPosition,
+} from "./ui-constants";
 export { OverlayIcon } from "./icons";
 export {
   overlayDataFromBrowseItem,
