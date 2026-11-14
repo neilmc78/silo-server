@@ -20,7 +20,7 @@ import { toastSettingWriteError } from "@/hooks/queries/settingWriteOffline";
 import { useShownRatingSources } from "@/hooks/queries/ratingsCapability";
 import { useT, type MessageKey } from "@/i18n";
 import type { EnabledCardQuickActionMode } from "@/lib/cardQuickActions";
-import { isOverlayOffered } from "@/lib/overlays";
+import { isOverlayOffered, type OverlayCardKind } from "@/lib/overlays";
 import { SETTING_DEFINITIONS, SETTING_KEYS } from "@/lib/settingsContract";
 import { settingDescription, settingLabel } from "@/lib/settingsText";
 
@@ -117,6 +117,7 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
     isOverlaySupported,
   } = useOverlayPrefs();
   const [confirmBadgeResetOpen, setConfirmBadgeResetOpen] = useState(false);
+  const [layoutKind, setLayoutKind] = useState<OverlayCardKind>("movie");
   const badgesSwitchId = useId();
 
   // Removing the profile's stored values is what puts it back on the server
@@ -226,6 +227,8 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
           shortcutsOn={quickActionsEnabled}
           images={images}
           supportsStyles={supportsStyles}
+          kind={layoutKind}
+          onKindChange={setLayoutKind}
         />
       </SettingsGroup>
 
