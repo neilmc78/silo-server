@@ -27,6 +27,7 @@ export type OverlayId =
   | "resolution_hdr_audio"
   | "audio"
   | "audio_channels"
+  | "audio_codec_channels"
   | "video_codec"
   | "container"
   | "aspect_ratio"
@@ -108,6 +109,9 @@ export interface CustomOverlayRuntimeState {
 // Flat data bag passed to overlay renderers. Each field is optional —
 // extractors fill what's available and getValue() returns null when missing.
 export interface OverlayData {
+  // Which layout the card uses: a series (and its seasons and episodes) can
+  // have badges laid out apart from movies. Absent means movie.
+  kind?: OverlayCardKind;
   // tech (from OverlaySummary)
   resolution?: string;
   hdr?: string;
@@ -150,6 +154,8 @@ export interface OverlayData {
   request_download_percent?: number | null; // drives the card's download bar
 }
 
+export type OverlayCardKind = "movie" | "series";
+
 // Per-overlay user configuration. accentColor and showIcon are optional
 // overrides; undefined falls back to the def's defaultAccent / preset.
 export interface OverlayItemConfig {
@@ -162,6 +168,16 @@ export interface OverlayItemConfig {
   // badge's value key (OverlayDef.getValueKey) matches.
   image?: string;
   valueImages?: Record<string, string>;
+  // Colour the badge by its value (OverlayDef.statusAccent) instead of the
+  // accent, such as red for an ended show.
+  dynamicColor?: boolean;
+}
+
+// The badge layout series cards use when it differs from movies'. The look
+// (preset and style) stays shared.
+export interface OverlaySeriesLayout {
+  order: OverlayId[];
+  items: Record<OverlayId, OverlayItemConfig>;
 }
 
 export type PresetId = "minimal" | "classic" | "vibrant" | "pill" | "square" | "plate" | "band";
@@ -191,6 +207,8 @@ export interface CardOverlayPrefs {
   items: Record<OverlayId, OverlayItemConfig>;
   /** Runtime-only custom overlay state; never serialized into ui.card_overlays. */
   custom?: CustomOverlayRuntimeState;
+  // Absent: series cards use the layout above.
+  series?: OverlaySeriesLayout;
 }
 
 // An image an administrator uploaded for badges, as getOverlayConfig lists it.
@@ -289,6 +307,9 @@ export interface OverlayDef {
   // Accent by data, used when the viewer has not picked an accent for the
   // badge; null falls back to defaultAccent.
   getAccent?: (data: OverlayData) => string | null;
+  // A colour by value, used in place of the accent when the viewer turns on
+  // the badge's dynamicColor; null keeps the usual colour.
+  statusAccent?: (data: OverlayData) => string | null;
 }
 
 // Typed icon identifiers — every icon used anywhere must be in this union.
