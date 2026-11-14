@@ -193,6 +193,10 @@ function TopCornerRow({
           <WatchStatusBadge status={status} variant={variant} scalingMode={statusScalingMode} />
         </div>
       ) : null}
+    </div>
+  );
+}
+
 // The smallest a crowded edge scales to. Below it the edge keeps this size and
 // its badges wrap or truncate as they would unscaled.
 const FIT_FLOOR = 0.6;
