@@ -140,10 +140,10 @@ export function Badge({
               draggable={false}
               decoding="async"
               onLoad={onMediaLoad}
-              // A logo may narrow (keeping its shape) so a wide combined badge
-              // fits the card; text parts never shrink.
-              className="block min-w-0 shrink object-contain"
-              style={{ height: logoHeight, width: "auto", maxWidth: "100%" }}
+              // A logo keeps its size beside the text; a crowded edge scales
+              // as a whole instead (FitEdge).
+              className="block shrink-0 object-contain"
+              style={{ height: logoHeight, width: "auto" }}
             />
           ) : part.scoreFraction !== undefined ? (
             <span
