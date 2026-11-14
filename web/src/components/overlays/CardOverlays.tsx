@@ -69,14 +69,15 @@ function BadgeStack({
   rail,
 }: {
   badges: ResolvedBadge[];
-  align: "start" | "end";
+  align: "start" | "center" | "end";
   preset: OverlayPreset;
   scalingMode: ScalingMode;
   rail?: Rail;
 }) {
+  const items = { start: "items-start", center: "items-center", end: "items-end" }[align];
   return (
     <div
-      className={`flex min-w-0 flex-col ${align === "start" ? "items-start" : "items-end"} ${preset.gapClass}`}
+      className={`flex min-w-0 flex-col ${items} ${preset.gapClass}`}
       style={{ gap: overlayLength(preset.stackGap, scalingMode, POSTER_VARS.stackGap) }}
     >
       {badges.map((badge) => (
@@ -398,12 +399,16 @@ function CardOverlaysLayer({
   };
 
   const topLeft = resolve("top-left", MAX_BADGES_PER_CORNER);
+  const topCenter = resolve("top-center", MAX_BADGES_PER_CORNER);
+  const bottomCenter = resolve("bottom-center", MAX_BADGES_PER_CORNER);
   const bottomLeft = resolve("bottom-left", MAX_BADGES_PER_CORNER);
   const bottomRight = resolve("bottom-right", MAX_BADGES_PER_CORNER);
   const leftRail = resolve("left-edge", MAX_BADGES_PER_RAIL);
   const rightRail = resolve("right-edge", MAX_BADGES_PER_RAIL);
   const hasAnyBadges =
     topLeft.length > 0 ||
+    topCenter.length > 0 ||
+    bottomCenter.length > 0 ||
     bottomLeft.length > 0 ||
     bottomRight.length > 0 ||
     leftRail.length > 0 ||
@@ -521,7 +526,7 @@ function CardOverlaysLayer({
       className="@container/card-overlays pointer-events-none absolute inset-0 z-10"
       style={{ containerType: "size" }}
     >
-      {topLeft.length === 0 && status ? (
+      {topLeft.length === 0 && !(band && topCenter.length > 0) && status ? (
         <div
           data-overlay-edge="top"
           className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-end"
@@ -531,7 +536,7 @@ function CardOverlaysLayer({
           </div>
         </div>
       ) : null}
-      {topLeft.length > 0 &&
+      {(topLeft.length > 0 || (band && topCenter.length > 0)) &&
         preset &&
         (band ? (
           <div
@@ -546,7 +551,11 @@ function CardOverlaysLayer({
             }}
           >
             <div className="min-w-0 flex-1" style={{ paddingTop: edgeInset }}>
-              <BandMarks badges={topLeft} preset={preset} scalingMode={scalingMode} />
+              <BandMarks
+                badges={[...topLeft, ...topCenter]}
+                preset={preset}
+                scalingMode={scalingMode}
+              />
             </div>
             {status ? (
               <div
@@ -604,7 +613,33 @@ function CardOverlaysLayer({
           />
         </div>
       )}
-      {(bottomLeft.length > 0 || bottomRight.length > 0) &&
+      {!band && topCenter.length > 0 && preset && (
+        <div
+          data-overlay-edge="top-center"
+          className="pointer-events-none absolute left-1/2 z-10 flex max-w-[60%] -translate-x-1/2 justify-center"
+          style={{ top: edgeInset }}
+        >
+          <BadgeStack badges={topCenter} align="center" preset={preset} scalingMode={scalingMode} />
+        </div>
+      )}
+      {!band && bottomCenter.length > 0 && preset && (
+        <div
+          data-overlay-edge="bottom-center"
+          className={cn(
+            "pointer-events-none absolute left-1/2 z-10 flex max-w-[60%] -translate-x-1/2 flex-col-reverse justify-center",
+            hasProgressBar && "mb-2",
+          )}
+          style={{ bottom: edgeInset }}
+        >
+          <BadgeStack
+            badges={bottomCenter}
+            align="center"
+            preset={preset}
+            scalingMode={scalingMode}
+          />
+        </div>
+      )}
+      {(bottomLeft.length > 0 || bottomRight.length > 0 || (band && bottomCenter.length > 0)) &&
         preset &&
         (band ? (
           /* One centred strip for the whole bottom edge, left corner first. */
@@ -619,7 +654,7 @@ function CardOverlaysLayer({
             }}
           >
             <BandMarks
-              badges={[...bottomLeft, ...bottomRight]}
+              badges={[...bottomLeft, ...bottomCenter, ...bottomRight]}
               preset={preset}
               scalingMode={scalingMode}
             />
