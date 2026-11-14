@@ -18,7 +18,7 @@ import {
   type AdminCustomOverlay,
 } from "@/hooks/queries/admin/customOverlays";
 import { useT, type Translate } from "@/i18n";
-import { POSITION_OPTIONS, type OverlayPosition } from "@/lib/overlays";
+import { CUSTOM_POSITION_OPTIONS, type CustomOverlayPosition } from "@/lib/overlays";
 
 function sourceSummary(t: Translate, overlay: AdminCustomOverlay): string {
   if (overlay.source === "items") {
@@ -120,7 +120,7 @@ export function CustomOverlaysManager() {
                       updateOverlay.mutate({
                         slug: ov.slug,
                         etag: ov.etag,
-                        patch: { default_position: pos as OverlayPosition },
+                        patch: { default_position: pos as CustomOverlayPosition },
                       })
                     }
                   >
@@ -133,7 +133,7 @@ export function CustomOverlaysManager() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {POSITION_OPTIONS.map((opt) => (
+                      {CUSTOM_POSITION_OPTIONS.map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
                           {opt.label}
                         </SelectItem>
