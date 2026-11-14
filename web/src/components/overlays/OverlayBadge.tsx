@@ -118,8 +118,10 @@ export function Badge({
   const iconSize = length(preset.iconSize, POSTER_VARS.iconSize);
 
   if (badge.parts && !iconImage && !labelOverride) {
-    // A logo stands about as tall as the badge's text and icons.
-    const logoHeight = iconSize;
+    // A logo stands as tall as the badge's capitals plus a little, in em of
+    // the badge's own font size, so it scales with the size setting and sits
+    // level with the text beside it.
+    const logoHeight = "0.8em";
     return (
       <span
         ref={badgeRef}
@@ -138,8 +140,10 @@ export function Badge({
               draggable={false}
               decoding="async"
               onLoad={onMediaLoad}
-              className="block shrink-0 object-contain"
-              style={{ height: logoHeight, width: "auto" }}
+              // A logo may narrow (keeping its shape) so a wide combined badge
+              // fits the card; text parts never shrink.
+              className="block min-w-0 shrink object-contain"
+              style={{ height: logoHeight, width: "auto", maxWidth: "100%" }}
             />
           ) : part.scoreFraction !== undefined ? (
             <span
