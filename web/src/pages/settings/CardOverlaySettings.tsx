@@ -7,13 +7,8 @@ import { SettingRow } from "@/components/settings/SettingRow";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { SettingsSubheading } from "@/components/settings/SettingsSubheading";
 import { BadgeImagesControl } from "@/components/overlays/settings/BadgeImagesControl";
+import { BadgePills } from "@/components/overlays/settings/BadgePills";
 import { OverlayLookControls } from "@/components/overlays/settings/OverlayLookControls";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -31,13 +26,8 @@ import { useT, type MessageKey } from "@/i18n";
 import type { EnabledCardQuickActionMode } from "@/lib/cardQuickActions";
 import {
   ACCENT_PALETTE,
-  CATEGORY_GROUPS,
-  getOverlayDef,
-  getPreset,
   isOverlayOffered,
-  overlaySuppressedBy,
-  OVERLAY_REGISTRY,
-  POSITION_OPTIONS,
+  CUSTOM_POSITION_OPTIONS,
   readableTextOn,
   resolveCustomOverlayConfig,
   type CustomCardOverlayPrefs,
@@ -46,7 +36,7 @@ import {
   type OverlayDef,
   type OverlayImage,
   type OverlayItemConfig,
-  type OverlayPosition,
+  type CustomOverlayPosition,
 } from "@/lib/overlays";
 import { SETTING_DEFINITIONS, SETTING_KEYS } from "@/lib/settingsContract";
 import { settingDescription, settingLabel } from "@/lib/settingsText";
@@ -66,7 +56,7 @@ const SHORTCUT_CHOICES: readonly { value: ShortcutChoice; labelKey: MessageKey }
 
 // Positions on the poster artwork, which doesn't mirror (CardOverlays.tsx).
 /* eslint-disable silo/no-physical-direction -- places on the artwork, not the layout */
-const POSITION_CLASSES: Record<OverlayPosition, string> = {
+const POSITION_CLASSES: Record<CustomOverlayPosition, string> = {
   "top-left": "top-1 left-1 h-4 w-7",
   "left-edge": "top-1/2 left-0 h-7 w-3 -translate-y-1/2 rounded-l-none",
   "right-edge": "top-1/2 right-0 h-7 w-3 -translate-y-1/2 rounded-r-none",
@@ -133,7 +123,7 @@ function BadgeAdjust({
               // eslint-disable-next-line silo/no-physical-direction -- a corner of the artwork
               className="border-input absolute top-1 right-1 h-3.5 w-3.5 rounded-full border border-dashed"
             />
-            {POSITION_OPTIONS.map((option) => {
+            {CUSTOM_POSITION_OPTIONS.map((option) => {
               const active = config.position === option.value;
               return (
                 <button
@@ -414,11 +404,6 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
   // The whole document, even while badges are off: the watch-status choice
   // lives in it too, and saving it must keep the badge choices intact.
   const displayPrefs = editablePrefs;
-  const presetPreferIcon = getPreset(displayPrefs.preset).preferIcon;
-  const countLabel = (on: number, total: number) =>
-    on === 0
-      ? t("web.settings.cardOverlay.noneOn")
-      : t("web.settings.cardOverlay.someOn", { on, total });
 
   return (
     <>
@@ -471,128 +456,60 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
           />
         </div>
 
+        <p className="text-muted-foreground -mt-1 text-[13px] leading-relaxed">
+          {t("web.settings.cardOverlay.showBadgesHint")}
+        </p>
+
         <UnstartedEpisodeCountsRow />
 
-        {overlaysEnabled ? (
-          <>
-            <div>
-              <SettingsSubheading>{t("web.settings.cardOverlay.style")}</SettingsSubheading>
-              <OverlayLookControls
-                prefs={displayPrefs}
-                onChange={setPrefs}
-                supportsStyles={supportsStyles}
-              />
-            </div>
-            {/* Folded by category, each saying how many are on, so the page
-                stays short and the preview stays the main thing to look at. */}
-            <Accordion type="multiple" className="border-border/50 border-t">
-              {CATEGORY_GROUPS.map(({ category, title }) => {
-                const overlays = OVERLAY_REGISTRY.filter(
-                  (d) =>
-                    d.category === category &&
-                    isOverlaySupported(d.id) &&
-                    isOverlayOffered(d, shownRatingSources),
-                );
-                if (overlays.length === 0) return null;
-                const onCount = overlays.filter((d) => displayPrefs.items[d.id].enabled).length;
-                return (
-                  <AccordionItem key={category} value={category} className="border-border/50">
-                    <AccordionTrigger className="items-center hover:no-underline">
-                      <span className="flex-1">{title}</span>
-                      <span className="text-muted-foreground text-xs font-normal tabular-nums">
-                        {countLabel(onCount, overlays.length)}
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-2">
-                      {overlays.map((def) => {
-                        const config = displayPrefs.items[def.id];
-                        const suppressedBy = config.enabled
-                          ? overlaySuppressedBy(def.id, displayPrefs)
-                          : null;
-                        const suppressor = suppressedBy ? getOverlayDef(suppressedBy) : undefined;
-                        const hint = suppressedBy
-                          ? t("web.settings.cardOverlay.suppressedHint", {
-                              badge: suppressor ? (suppressor.shortLabel ?? suppressor.label) : "",
-                            })
-                          : def.availabilityNote;
-                        return (
-                          <BadgeRow
-                            key={def.id}
-                            label={def.label}
-                            description={def.description}
-                            hint={hint}
-                            config={config}
-                            accentOverride={config.accentColor}
-                            showIcon={
-                              def.iconCapable ? (config.showIcon ?? presetPreferIcon) : undefined
-                            }
-                            imageDef={def}
-                            shortcutsOn={quickActionsEnabled}
-                            images={images}
-                            supportsStyles={supportsStyles}
-                            onChange={(patch) =>
-                              setPrefs({
-                                ...displayPrefs,
-                                items: {
-                                  ...displayPrefs.items,
-                                  [def.id]: { ...config, ...patch },
-                                },
-                              })
-                            }
-                          />
-                        );
-                      })}
-                    </AccordionContent>
-                  </AccordionItem>
-                );
-              })}
-              {supportsCustomOverlays && customOverlays.length > 0 ? (
-                <AccordionItem value="custom" className="border-border/50">
-                  <AccordionTrigger className="items-center hover:no-underline">
-                    <span className="flex-1">
-                      {t("web.settings.overlays.category.custom.title")}
-                    </span>
-                    <span className="text-muted-foreground text-xs font-normal tabular-nums">
-                      {countLabel(
-                        customOverlays.filter(
-                          (d) => resolveCustomOverlayConfig(d, customPrefs.items[d.id]).enabled,
-                        ).length,
-                        customOverlays.length,
-                      )}
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-2">
-                    {customOverlays.map((def) => {
-                      const override = customPrefs.items[def.id];
-                      const config = resolveCustomOverlayConfig(def, override);
-                      return (
-                        <BadgeRow
-                          key={def.id}
-                          label={def.name}
-                          description={def.description}
-                          config={config}
-                          accentOverride={override?.accentColor ?? undefined}
-                          imageDef={{ label: def.name, getValueKey: () => null }}
-                          shortcutsOn={quickActionsEnabled}
-                          images={images}
-                          supportsStyles={supportsStyles}
-                          onChange={(patch) => {
-                            const nextOverride = patchCustomOverlayOverride(def, override, patch);
-                            const nextItems: CustomCardOverlayPrefs["items"] = {
-                              ...customPrefs.items,
-                            };
-                            if (Object.keys(nextOverride).length === 0) delete nextItems[def.id];
-                            else nextItems[def.id] = nextOverride;
-                            setCustomPrefs({ ...customPrefs, items: nextItems });
-                          }}
-                        />
-                      );
-                    })}
-                  </AccordionContent>
-                </AccordionItem>
-              ) : null}
-            </Accordion>
-          </>
+        <div>
+          <SettingsSubheading>{t("web.settings.cardOverlay.style")}</SettingsSubheading>
+          <OverlayLookControls
+            prefs={displayPrefs}
+            onChange={setPrefs}
+            supportsStyles={supportsStyles}
+          />
+        </div>
+        <BadgePills
+          prefs={displayPrefs}
+          onChange={setPrefs}
+          isOffered={(d) => isOverlaySupported(d.id) && isOverlayOffered(d, shownRatingSources)}
+          shortcutsOn={quickActionsEnabled}
+          images={images}
+          supportsStyles={supportsStyles}
+        />
+        {supportsCustomOverlays && customOverlays.length > 0 ? (
+          <div className="min-w-0">
+            <SettingsSubheading>
+              {t("web.settings.overlays.category.custom.title")}
+            </SettingsSubheading>
+            {customOverlays.map((def) => {
+              const override = customPrefs.items[def.id];
+              const config = resolveCustomOverlayConfig(def, override);
+              return (
+                <BadgeRow
+                  key={def.id}
+                  label={def.name}
+                  description={def.description}
+                  config={config}
+                  accentOverride={override?.accentColor ?? undefined}
+                  imageDef={{ label: def.name, getValueKey: () => null }}
+                  shortcutsOn={quickActionsEnabled}
+                  images={images}
+                  supportsStyles={supportsStyles}
+                  onChange={(patch) => {
+                    const nextOverride = patchCustomOverlayOverride(def, override, patch);
+                    const nextItems: CustomCardOverlayPrefs["items"] = {
+                      ...customPrefs.items,
+                    };
+                    if (Object.keys(nextOverride).length === 0) delete nextItems[def.id];
+                    else nextItems[def.id] = nextOverride;
+                    setCustomPrefs({ ...customPrefs, items: nextItems });
+                  }}
+                />
+              );
+            })}
+          </div>
         ) : null}
       </SettingsGroup>
 

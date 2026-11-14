@@ -13,6 +13,12 @@ export const POSITION_OPTIONS: { value: OverlayPosition; label: string }[] = [
     },
   },
   {
+    value: "top-center",
+    get label() {
+      return t("web.settings.overlays.position.topCenter");
+    },
+  },
+  {
     value: "left-edge",
     get label() {
       return t("web.settings.overlays.position.leftEdge");
@@ -31,12 +37,26 @@ export const POSITION_OPTIONS: { value: OverlayPosition; label: string }[] = [
     },
   },
   {
+    value: "bottom-center",
+    get label() {
+      return t("web.settings.overlays.position.bottomCenter");
+    },
+  },
+  {
     value: "bottom-right",
     get label() {
       return t("web.settings.overlays.position.bottomRight");
     },
   },
 ];
+
+/** Positions a custom overlay may use; the custom overlays API predates the centre positions. */
+export type CustomOverlayPosition = Exclude<OverlayPosition, "top-center" | "bottom-center">;
+
+export const CUSTOM_POSITION_OPTIONS = POSITION_OPTIONS.filter(
+  (o): o is { value: CustomOverlayPosition; label: string } =>
+    o.value !== "top-center" && o.value !== "bottom-center",
+);
 
 interface CategoryMeta {
   category: OverlayCategory;
