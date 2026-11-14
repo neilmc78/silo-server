@@ -5,6 +5,7 @@ import { useUnstartedEpisodeCounts } from "@/hooks/useUnstartedEpisodeCounts";
 import {
   applyOverlayStyle,
   getPreset,
+  layoutPrefsFor,
   orderedCustomOverlaysForPosition,
   orderedOverlaysForPosition,
 } from "@/lib/overlays";
@@ -185,6 +186,46 @@ function TopCornerRow({
           <WatchStatusBadge status={status} variant={variant} scalingMode={statusScalingMode} />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+// An edge holding a centre stack: three columns, the outer two equally wide,
+// so the centre stays on the card's centre line and the corners narrow (their
+// logos shrink, their text truncates) rather than run under it.
+function EdgeColumns({
+  start,
+  center,
+  end,
+  edge,
+  preset,
+  scalingMode,
+}: {
+  start: ResolvedBadge[];
+  center: ResolvedBadge[];
+  end: ResolvedBadge[];
+  edge: "top" | "bottom";
+  preset: OverlayPreset;
+  scalingMode: ScalingMode;
+}) {
+  const gap = overlayLength(EDGE_GAP, scalingMode, POSTER_VARS.edgeGap);
+  return (
+    <div
+      className={cn("flex w-full min-w-0", edge === "top" ? "items-start" : "items-end")}
+      style={{ gap }}
+    >
+      <div className="flex min-w-0 flex-1 basis-0 justify-start">
+        <BadgeStack badges={start} align="start" preset={preset} scalingMode={scalingMode} />
+      </div>
+      <div
+        data-overlay-edge={`${edge}-center`}
+        className="flex max-w-[50%] min-w-0 shrink-0 justify-center"
+      >
+        <BadgeStack badges={center} align="center" preset={preset} scalingMode={scalingMode} />
+      </div>
+      <div className="flex min-w-0 flex-1 basis-0 justify-end">
+        <BadgeStack badges={end} align="end" preset={preset} scalingMode={scalingMode} />
+      </div>
     </div>
   );
 }
@@ -372,11 +413,13 @@ export default function CardOverlays({
 
 function CardOverlaysLayer({
   data,
-  prefs,
+  prefs: documentPrefs,
   variant = "poster",
   hasProgressBar = false,
   status,
 }: Omit<CardOverlaysProps, "userState"> & { status: ResolvedWatchStatus | null }) {
+  // Series cards draw the series layout when the viewer set one up.
+  const prefs = documentPrefs && data ? layoutPrefsFor(documentPrefs, data.kind) : documentPrefs;
   // The language badge resolves names from lazily loaded data and stays empty
   // until it arrives; this re-renders the card when it does. Cards without the
   // badge skip the re-render.
@@ -526,7 +569,9 @@ function CardOverlaysLayer({
       className="@container/card-overlays pointer-events-none absolute inset-0 z-10"
       style={{ containerType: "size" }}
     >
-      {topLeft.length === 0 && !(band && topCenter.length > 0) && status ? (
+      {status &&
+      !(band && (topLeft.length > 0 || topCenter.length > 0)) &&
+      !(!band && topLeft.length > 0 && topCenter.length === 0) ? (
         <div
           data-overlay-edge="top"
           className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-end"
@@ -536,7 +581,7 @@ function CardOverlaysLayer({
           </div>
         </div>
       ) : null}
-      {(topLeft.length > 0 || (band && topCenter.length > 0)) &&
+      {(topLeft.length > 0 || topCenter.length > 0) &&
         preset &&
         (band ? (
           <div
@@ -569,6 +614,23 @@ function CardOverlaysLayer({
                 />
               </div>
             ) : null}
+          </div>
+        ) : topCenter.length > 0 ? (
+          // With a centre stack the row spans the card, so the centre is the
+          // card's; its empty right column sits under the watch-status corner.
+          <div
+            data-overlay-edge="top"
+            className="pointer-events-none absolute z-10 flex items-start"
+            style={{ top: edgeInset, right: edgeInset, left: edgeInset }}
+          >
+            <EdgeColumns
+              start={topLeft}
+              center={topCenter}
+              end={[]}
+              edge="top"
+              preset={preset}
+              scalingMode={scalingMode}
+            />
           </div>
         ) : (
           <TopCornerRow
@@ -613,33 +675,7 @@ function CardOverlaysLayer({
           />
         </div>
       )}
-      {!band && topCenter.length > 0 && preset && (
-        <div
-          data-overlay-edge="top-center"
-          className="pointer-events-none absolute left-1/2 z-10 flex max-w-[60%] -translate-x-1/2 justify-center"
-          style={{ top: edgeInset }}
-        >
-          <BadgeStack badges={topCenter} align="center" preset={preset} scalingMode={scalingMode} />
-        </div>
-      )}
-      {!band && bottomCenter.length > 0 && preset && (
-        <div
-          data-overlay-edge="bottom-center"
-          className={cn(
-            "pointer-events-none absolute left-1/2 z-10 flex max-w-[60%] -translate-x-1/2 flex-col-reverse justify-center",
-            hasProgressBar && "mb-2",
-          )}
-          style={{ bottom: edgeInset }}
-        >
-          <BadgeStack
-            badges={bottomCenter}
-            align="center"
-            preset={preset}
-            scalingMode={scalingMode}
-          />
-        </div>
-      )}
-      {(bottomLeft.length > 0 || bottomRight.length > 0 || (band && bottomCenter.length > 0)) &&
+      {(bottomLeft.length > 0 || bottomRight.length > 0 || bottomCenter.length > 0) &&
         preset &&
         (band ? (
           /* One centred strip for the whole bottom edge, left corner first. */
@@ -670,13 +706,24 @@ function CardOverlaysLayer({
             className="pointer-events-none absolute inset-x-2 bottom-2 z-10"
             style={{ right: edgeInset, bottom: bottomInset, left: edgeInset }}
           >
-            <BottomRows
-              left={bottomLeft}
-              right={bottomRight}
-              preset={preset}
-              scalingMode={scalingMode}
-              gap={edgeGap}
-            />
+            {bottomCenter.length > 0 ? (
+              <EdgeColumns
+                start={bottomLeft}
+                center={bottomCenter}
+                end={bottomRight}
+                edge="bottom"
+                preset={preset}
+                scalingMode={scalingMode}
+              />
+            ) : (
+              <BottomRows
+                left={bottomLeft}
+                right={bottomRight}
+                preset={preset}
+                scalingMode={scalingMode}
+                gap={edgeGap}
+              />
+            )}
           </div>
         ))}
     </div>
