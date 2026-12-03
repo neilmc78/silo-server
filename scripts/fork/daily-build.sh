@@ -13,7 +13,7 @@
 # A conflict only in generated API files (GENERATED below) does not stop the
 # build: the fork's side is taken while replaying, and once every branch is
 # replayed the files are regenerated from the combined code and committed.
-# This needs Go and pnpm on PATH.
+# This needs Go and pnpm on PATH, and installs libvips when it is missing.
 #
 # Exit codes: 0 built (or nothing changed), 2 conflict, 3 main changed by hand,
 # 1 anything else.
@@ -168,6 +168,10 @@ done
 # blindly above, so they match the combined code again.
 if [[ $REGEN == 1 ]]; then
   echo "regenerating API contract files"
+  # The Go build links libvips, which GitHub's runners do not ship.
+  if ! pkg-config --exists vips 2>/dev/null && command -v apt-get >/dev/null; then
+    sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libvips-dev >/dev/null
+  fi
   mkdir -p web/dist && touch web/dist/.keep # the Go build embeds web/dist
   if ! { go run ./cmd/apiv2-openapi -out contracts/api/v2/openapi.json \
     && go run ./cmd/route-inventory -out contracts/api/v2/route-inventory.json \
