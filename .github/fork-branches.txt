@@ -3,6 +3,7 @@
 fork/automation
 feature/admin-only-card-settings
 feature/card-overlays
+feature/hero-series-title
 feature/maintenance-restart-button
 feature/sign-in-plugin-summary
 feature/title-edition-picker
