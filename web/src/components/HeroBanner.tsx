@@ -331,6 +331,11 @@ export default function HeroBanner({
   ) : null;
 
   const metadata = formatHeroMetadata(current);
+  // An episode leads with its series' name; its own title sits on the line
+  // below, as it does on the episode's card.
+  const seriesTitle = current.type === "episode" ? current.series_title?.trim() : undefined;
+  const heading = seriesTitle || current.title;
+  const episodeTitle = seriesTitle && current.title !== seriesTitle ? current.title : undefined;
 
   const slideCount = slides.length;
   const padded = (n: number) => numberText(String(n).padStart(2, "0"));
@@ -453,12 +458,24 @@ export default function HeroBanner({
           <div className="max-w-3xl">
             <h1
               key={current.content_id}
-              className="bidi-text font-display mb-4 max-w-4xl text-4xl font-extrabold tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl xl:text-7xl"
-              data-cursive={hasArabicScript(current.title) || undefined}
+              className={cn(
+                "bidi-text font-display max-w-4xl text-4xl font-extrabold tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl xl:text-7xl",
+                episodeTitle ? "mb-2" : "mb-4",
+              )}
+              data-cursive={hasArabicScript(heading) || undefined}
               style={{ textShadow: "var(--hero-text-shadow, none)" }}
             >
-              {current.title}
+              {heading}
             </h1>
+            {episodeTitle && (
+              <p
+                className="bidi-text mb-4 max-w-3xl text-lg font-semibold text-balance text-white/90 sm:text-xl lg:text-2xl"
+                data-cursive={hasArabicScript(episodeTitle) || undefined}
+                style={{ textShadow: "var(--hero-text-shadow, none)" }}
+              >
+                {episodeTitle}
+              </p>
+            )}
             {metadata.length > 0 && (
               <div className="hero-meta-track mb-5 text-white/85">
                 {metadata.map((entry) =>
@@ -510,7 +527,8 @@ export default function HeroBanner({
 
       {/* Live region for screen readers */}
       <div aria-live="polite" className="sr-only">
-        {slides[activeIndex]?.title}
+        <p>{heading}</p>
+        {episodeTitle && <p>{episodeTitle}</p>}
       </div>
 
       {/* Slide controls. They sit in a band the content's padding keeps
