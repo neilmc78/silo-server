@@ -165,6 +165,11 @@ function heroPlayLabel(
   return t("web.home.hero.listen");
 }
 
+/** The series name an episode slide leads with, or undefined. */
+function seriesHeading(slide: SectionItem): string | undefined {
+  return slide.type === "episode" ? slide.series_title?.trim() || undefined : undefined;
+}
+
 export default function HeroBanner({
   items,
   maxSlides = 10,
@@ -313,10 +318,12 @@ export default function HeroBanner({
   const current = slides[activeIndex] ?? slides[0];
   useAmbientColor(current?.backdrop_thumbhash);
   // A slide's logo, unless it already failed to load. An episode's logo_url
-  // is its series' logo, so an episode keeps its own title in text, as its
-  // item page does.
+  // is its series' logo, which names the slide because an episode leads with
+  // its series (seriesHeading); one without a series name keeps its own title.
   const usableLogo = (slide: SectionItem | undefined) =>
-    slide?.logo_url && slide.type !== "episode" && !failedLogos.has(slide.logo_url)
+    slide?.logo_url &&
+    (slide.type !== "episode" || seriesHeading(slide)) &&
+    !failedLogos.has(slide.logo_url)
       ? slide.logo_url
       : undefined;
   // The slide is named by its logo, as on the item page.
@@ -351,6 +358,19 @@ export default function HeroBanner({
   ) : null;
 
   const metadata = formatHeroMetadata(current);
+  // An episode leads with its series' name (or logo); its own title sits on
+  // the line below, as it does on the episode's card.
+  const heading = seriesHeading(current) || current.title;
+  const episodeTitle = heading !== current.title ? current.title : undefined;
+  const episodeSubtitle = episodeTitle ? (
+    <p
+      className="bidi-text mb-4 max-w-3xl text-lg font-semibold text-balance text-white/90 sm:text-xl lg:text-2xl"
+      data-cursive={hasArabicScript(episodeTitle) || undefined}
+      style={{ textShadow: "var(--hero-text-shadow, none)" }}
+    >
+      {episodeTitle}
+    </p>
+  ) : null;
 
   const slideCount = slides.length;
   const padded = (n: number) => numberText(String(n).padStart(2, "0"));
@@ -475,9 +495,12 @@ export default function HeroBanner({
               // A fixed box, so the details below do not move while the logo loads.
               <div
                 key={current.content_id}
-                className="mb-5 h-20 w-full max-w-[420px] sm:h-24 lg:h-28 lg:max-w-[480px]"
+                className={cn(
+                  "h-20 w-full max-w-[420px] sm:h-24 lg:h-28 lg:max-w-[480px]",
+                  episodeTitle ? "mb-3" : "mb-5",
+                )}
               >
-                <h1 className="sr-only">{current.title}</h1>
+                <h1 className="sr-only">{heading}</h1>
                 {titleLogoUrl && (
                   <img
                     src={titleLogoUrl}
@@ -491,13 +514,17 @@ export default function HeroBanner({
             ) : (
               <h1
                 key={current.content_id}
-                className="bidi-text font-display mb-4 max-w-4xl text-4xl font-extrabold tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl xl:text-7xl"
-                data-cursive={hasArabicScript(current.title) || undefined}
+                className={cn(
+                  "bidi-text font-display max-w-4xl text-4xl font-extrabold tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl xl:text-7xl",
+                  episodeTitle ? "mb-2" : "mb-4",
+                )}
+                data-cursive={hasArabicScript(heading) || undefined}
                 style={{ textShadow: "var(--hero-text-shadow, none)" }}
               >
-                {current.title}
+                {heading}
               </h1>
             )}
+            {episodeSubtitle}
             {metadata.length > 0 && (
               <div className="hero-meta-track mb-5 text-white/85">
                 {metadata.map((entry) =>
@@ -550,7 +577,8 @@ export default function HeroBanner({
 
       {/* Live region for screen readers */}
       <div aria-live="polite" className="sr-only">
-        {slides[activeIndex]?.title}
+        <p>{heading}</p>
+        {episodeTitle && <p>{episodeTitle}</p>}
       </div>
 
       {/* Slide controls. They sit in a band the content's padding keeps
