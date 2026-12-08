@@ -124,7 +124,9 @@ export default function RequestActionBar({ item, libraryHref }: RequestActionBar
     primaryAction = {
       // The viewer's side of a pending request: they asked, nobody has answered.
       label:
-        state === "pending" ? t("web.detail.request.requested") : formatRequestDisplayState(state),
+        state === "pending"
+          ? t("web.detail.request.requested")
+          : formatRequestDisplayState(state, item.media_type),
       icon: STATE_ICONS[state],
       disabled: true,
     };
