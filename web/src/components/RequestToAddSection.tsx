@@ -254,7 +254,7 @@ function DialogRow({
           item.title,
           item.year ? numberText(item.year) : null,
           formatMediaType(item.media_type),
-          state ? formatRequestDisplayState(state) : reasonLabel,
+          state ? formatRequestDisplayState(state, item.media_type) : reasonLabel,
         ].filter((part): part is string => Boolean(part)),
       )}
       data-selected={isSelected || undefined}
@@ -294,7 +294,7 @@ function DialogRow({
         </div>
       </div>
       {state ? (
-        <RequestStatusBadge state={state} className="shrink-0" />
+        <RequestStatusBadge state={state} mediaType={item.media_type} className="shrink-0" />
       ) : reasonLabel ? (
         <span className="text-muted-foreground shrink-0 text-[0.6875rem]" title={reasonLabel}>
           {reasonLabel}
