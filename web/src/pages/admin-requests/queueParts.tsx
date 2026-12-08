@@ -81,7 +81,7 @@ export function RequestStateSummary({ request }: { request: MediaRequest }) {
   const problem = requestProblemText(request);
   return (
     <div className="flex min-w-0 flex-col items-start gap-1">
-      {state ? <RequestStatusBadge state={state} /> : null}
+      {state ? <RequestStatusBadge state={state} mediaType={request.media_type} /> : null}
       {problem ? (
         <p
           className={cn(

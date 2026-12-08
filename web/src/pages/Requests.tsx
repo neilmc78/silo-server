@@ -511,7 +511,7 @@ function RequestRow({
                 {request.title}
               </span>
             )}
-            {state ? <RequestStatusBadge state={state} /> : null}
+            {state ? <RequestStatusBadge state={state} mediaType={request.media_type} /> : null}
           </div>
           <p className="text-muted-foreground text-xs">{details.join(" · ")}</p>
           <RequestAppAttribution name={request.requested_by_app} />
