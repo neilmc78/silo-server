@@ -1,6 +1,6 @@
 /**
- * A requested film that is still on its way reads "Coming soon"; a series
- * keeps Silo's own label.
+ * A requested film that is still on its way reads "Coming soon" and a series
+ * "Upcoming"; a request of unknown type keeps Silo's own label.
  */
 import { describe, expect, it } from "vitest";
 
@@ -13,10 +13,12 @@ describe("processing label", () => {
     expect(formatRequestDisplayState("processing", "movie")).toBe("Coming soon");
   });
 
-  it("keeps Silo's label for a series or an unknown type", () => {
-    const processing = t("web.requests.status.processing");
-    expect(formatRequestDisplayState("processing", "series")).toBe(processing);
-    expect(formatRequestDisplayState("processing")).toBe(processing);
+  it("calls a processing series upcoming", () => {
+    expect(formatRequestDisplayState("processing", "series")).toBe("Upcoming");
+  });
+
+  it("keeps Silo's label for an unknown type", () => {
+    expect(formatRequestDisplayState("processing")).toBe(t("web.requests.status.processing"));
   });
 
   it("leaves other states alone for a film", () => {
