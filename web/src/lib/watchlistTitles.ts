@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { parseCalendarDate, preferredDateLocale } from "@/lib/datetime";
 import {
   formatRequestDisplayState,
+  processingLabel,
   formatRequestReason,
   requestDisplayState,
 } from "@/lib/mediaRequests";
@@ -135,9 +136,9 @@ export function watchlistTitleStatus(
     }
     case "processing":
       return {
-        badge: t("web.requests.status.processing"),
+        badge: processingLabel(title.media_type),
         badgeIcon: "download",
-        caption: t("web.requests.status.processing"),
+        caption: processingLabel(title.media_type),
         attention: false,
         requestable: false,
         rank: WATCHLIST_TITLE_RANK.downloading,
@@ -165,7 +166,7 @@ export function watchlistTitleStatus(
         rank: WATCHLIST_TITLE_RANK.dated,
       };
     default: {
-      const label = formatRequestDisplayState(state);
+      const label = formatRequestDisplayState(state, title.media_type);
       return {
         badge: label,
         badgeIcon: null,
