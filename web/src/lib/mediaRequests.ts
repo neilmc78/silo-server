@@ -85,9 +85,19 @@ export function requestDisplayState(
 // English only: a fork label, so it stays out of the translation catalog.
 export const MOVIE_COMING_SOON = "Coming soon";
 
-/** The processing label for mediaType: "Coming soon" for a film. */
+/**
+ * The processing label for mediaType: "Coming soon" for a film, "Upcoming"
+ * (the show status label, already translated) for a series.
+ */
 export function processingLabel(mediaType?: RequestMediaType): string {
-  return mediaType === "movie" ? MOVIE_COMING_SOON : t("web.requests.status.processing");
+  switch (mediaType) {
+    case "movie":
+      return MOVIE_COMING_SOON;
+    case "series":
+      return t("web.settings.overlays.badge.showStatus.value.upcoming");
+    default:
+      return t("web.requests.status.processing");
+  }
 }
 
 export function formatRequestDisplayState(
