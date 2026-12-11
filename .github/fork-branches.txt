@@ -6,6 +6,7 @@ feature/card-overlays
 feature/coming-soon-label
 feature/hero-series-title
 feature/maintenance-restart-button
+feature/no-collection-pin
 feature/sign-in-plugin-summary
 feature/title-edition-picker
 feature/two-step-sign-in
