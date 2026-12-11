@@ -37,6 +37,7 @@ import { PageHeader } from "@/components/page/PageHeader";
 import { CollectionActionsMenu } from "@/components/collections/CollectionActionsMenu";
 import { NewCollectionPicker } from "@/components/collections/NewCollectionPicker";
 import { CollectionPosterCard } from "@/components/collections/CollectionPosterCard";
+import { LibraryCollectionShelves } from "@/pages/LibraryCollections";
 import { CollectionMetaLine } from "@/components/collections/editor/CollectionMetaLine";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import RefreshFailedNotice from "@/components/RefreshFailedNotice";
@@ -275,9 +276,21 @@ export default function Collections() {
               </>
             )
           }
-          libraries={showServer ? (picked ? [picked] : libraries) : []}
-          loadOnScroll={picked === undefined}
+          libraries={[]}
+          loadOnScroll={false}
         />
+        {/* The server's collections in each library's shelves, ordered as the
+            library Collections tab shows them. Personal ones are listed above. */}
+        {showServer
+          ? (picked ? [picked] : libraries).map((library) => (
+              <LibraryCollectionShelves
+                key={library.library_id}
+                libraryId={library.library_id}
+                title={picked || libraries.length < 2 ? undefined : library.library_name}
+                hideUserCollections
+              />
+            ))
+          : null}
         {serverLoading && !personalLoading ? <PosterGridSkeleton /> : null}
         {show === "mine" && canReorder && own.length > 1 ? (
           <p className="text-muted-foreground flex items-center gap-2 text-[0.8125rem]">
