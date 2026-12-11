@@ -22,7 +22,7 @@ export function CollectionPosterCard({
   tag,
   menu,
   handle,
-  pinnable = true,
+  pinnable = false,
 }: {
   collection: LibraryTabCollection;
   kind: "regular" | "user_collections";
@@ -38,7 +38,10 @@ export function CollectionPosterCard({
   menu?: ReactNode;
   /** A drag handle over the poster's top-left corner. */
   handle?: ReactNode;
-  /** A server collection's card offers to pin it to the sidebar. */
+  /**
+   * A server collection's card offers to pin it to the sidebar. Off by
+   * default in this fork: collection placement is the administrator's.
+   */
   pinnable?: boolean;
 }) {
   const t = useT();
