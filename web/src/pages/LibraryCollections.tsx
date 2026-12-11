@@ -256,3 +256,78 @@ function GroupSection({
     </section>
   );
 }
+
+/**
+ * One library's collections in its shelves, in the order the administrator
+ * arranged them: the library Collections tab's layout without its page
+ * header, for the Collections page. hideUserCollections leaves out the
+ * personal collections shelf when the page lists them itself.
+ */
+export function LibraryCollectionShelves({
+  libraryId,
+  title,
+  hideUserCollections = false,
+}: {
+  libraryId: number;
+  title?: string;
+  hideUserCollections?: boolean;
+}) {
+  const { data, isLoading } = useLibraryCollections(libraryId);
+  const groups = (data?.groups ?? []).filter(
+    (g) => g.collections.length > 0 && !(hideUserCollections && g.kind === "user_collections"),
+  );
+  const hasUserCollections = groups.some((g) => g.kind === "user_collections");
+  const allowServer = useAllowServerCollectionDialog();
+  const allowPersonal = useAllowCollectionDialog(hasUserCollections);
+  const { data: personalCollections } = useCollections(allowPersonal.openFor !== undefined);
+  const personalById = useMemo(
+    () => new Map((personalCollections ?? []).map((collection) => [collection.id, collection])),
+    [personalCollections],
+  );
+  const { cardPresentation } = useUICustomization();
+  const gridClasses = cardGridClasses(cardPresentation.poster_size);
+  const ungroupedData = data?.ungrouped ?? null;
+
+  if (isLoading) {
+    return (
+      <div className={gridClasses}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i}>
+            <Skeleton className="aspect-[2/3] rounded-lg" />
+            <Skeleton className="mt-2 h-4 w-3/4" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const items = buildRenderOrder(groups, ungroupedData);
+  if (items.length === 0) return null;
+  return (
+    <section className="space-y-6">
+      {title ? <h2 className="text-xl font-semibold sm:text-2xl">{title}</h2> : null}
+      {items.map((item) =>
+        item.kind === "ungrouped" ? (
+          <UngroupedGroupSection
+            key="ungrouped"
+            collections={item.collections}
+            libraryId={libraryId}
+            gridClasses={gridClasses}
+            onAllowServer={allowServer.openFor}
+          />
+        ) : (
+          <GroupSection
+            key={item.group.id}
+            group={item.group}
+            libraryId={libraryId}
+            gridClasses={gridClasses}
+            onAllowServer={allowServer.openFor}
+            onAllowPersonal={allowPersonal.openFor}
+            personalById={personalById}
+          />
+        ),
+      )}
+      {allowServer.dialog}
+      {allowPersonal.dialog}
+    </section>
+  );
+}
