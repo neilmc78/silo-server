@@ -170,7 +170,10 @@ if [[ $REGEN == 1 ]]; then
   echo "regenerating API contract files"
   # The Go build links libvips, which GitHub's runners do not ship.
   if ! pkg-config --exists vips 2>/dev/null && command -v apt-get >/dev/null; then
-    sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libvips-dev >/dev/null
+    # A third-party source on the runner can fail the update; Ubuntu's own
+    # lists still refresh, so install regardless.
+    sudo apt-get update -qq || true
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libvips-dev >/dev/null
   fi
   mkdir -p web/dist && touch web/dist/.keep # the Go build embeds web/dist
   if ! { go run ./cmd/apiv2-openapi -out contracts/api/v2/openapi.json \
