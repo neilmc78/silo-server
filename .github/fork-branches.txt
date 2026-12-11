@@ -3,6 +3,7 @@
 fork/automation
 feature/admin-only-card-settings
 feature/card-overlays
+feature/collections-page-shelves
 feature/coming-soon-label
 feature/hero-series-title
 feature/maintenance-restart-button
