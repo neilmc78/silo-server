@@ -136,6 +136,8 @@ type parsedAudiobookFile struct {
 	// must not store old probe facts under the new file's identity.
 	Size       int64
 	ModifiedAt time.Time
+	// Tags are the file's format tags, which applyMusicTags reads.
+	Tags map[string]string
 }
 
 // probedAudiobookPart is one readable part of a book with the format tags
@@ -267,6 +269,7 @@ func parseAudiobookParts(ctx context.Context, ffprobePath, folderPath string, au
 	book.Files = make([]parsedAudiobookFile, len(parts))
 	for i, p := range parts {
 		file := p.file
+		file.Tags = p.tags
 		if len(audioFiles) > 1 && len(file.Chapters) == 0 {
 			stem := strings.TrimSuffix(filepath.Base(file.Path), filepath.Ext(file.Path))
 			end := float64(file.Duration)
