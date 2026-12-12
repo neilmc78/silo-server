@@ -3,8 +3,10 @@ package scanner
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Silo-Server/silo-server/internal/fspath"
 )
@@ -40,6 +42,7 @@ func applyMusicTags(book *parsedAudiobook, folderPath string) {
 	if artists := musicArtists(first); len(artists) > 0 {
 		book.Authors = artists
 	}
+	book.Authors = musicFolderArtistSpelling(book.Authors, folderPath)
 	book.Author = ""
 	if len(book.Authors) > 0 {
 		book.Author = book.Authors[0]
@@ -84,6 +87,44 @@ func musicFolderYear(folderPath string) int {
 	}
 	year, _ := strconv.Atoi(m[1] + m[2])
 	return year
+}
+
+// musicFolderArtistSpelling spells an album artist the way the album's
+// artist folder does when the two differ only in a leading "The", case or
+// punctuation: a "Prodigy" tag in "The Prodigy/The Fat of the Land (1997)"
+// becomes "The Prodigy", so the artist's albums group together.
+func musicFolderArtistSpelling(artists []string, folderPath string) []string {
+	if folderPath == "" || len(artists) == 0 {
+		return artists
+	}
+	folder := strings.TrimSpace(filepath.Base(filepath.Dir(folderPath)))
+	key := musicArtistKey(folder)
+	if key == "" {
+		return artists
+	}
+	out := slices.Clone(artists)
+	for i, name := range out {
+		if musicArtistKey(name) == key {
+			out[i] = folder
+		}
+	}
+	return out
+}
+
+// musicArtistKey compares artist names without case, punctuation or a
+// leading "The".
+func musicArtistKey(name string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(name) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == ' ' {
+			b.WriteRune(r)
+		}
+	}
+	fields := strings.Fields(b.String())
+	if len(fields) > 1 && fields[0] == "the" {
+		fields = fields[1:]
+	}
+	return strings.Join(fields, " ")
 }
 
 // musicArtists returns the album's artists: album_artist, else artist. Tag
