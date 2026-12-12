@@ -107,7 +107,7 @@ func isCompatExcludedMediaType(mediaType string) bool {
 // and podcast libraries are served by the ABS-compat API instead.
 func isCompatHiddenLibraryType(folderType string) bool {
 	switch strings.ToLower(strings.TrimSpace(folderType)) {
-	case "audiobooks", "audiobook", "podcasts", "podcast":
+	case "audiobooks", "audiobook", "music", "podcasts", "podcast":
 		return true
 	}
 	return false
