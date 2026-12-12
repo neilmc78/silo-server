@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { normalizeQueryDefinition, type QueryDefinition } from "@/api/types";
 import AudiobookGroupsView from "@/components/audiobooks/AudiobookGroupsView";
-import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
+import { isMusicLibraryType, MUSIC_LABELS, withMusicWording } from "@/lib/music";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
 import LetterBar from "@/components/catalog/LetterBar";
 import { useLetterBarColumns } from "@/components/catalog/letterBarLayout";
@@ -199,7 +199,10 @@ export default function LibraryBrowse({
   onBrowseTypeChange,
   onQueryDefinitionChange,
 }: LibraryBrowseProps) {
-  const t = useT();
+  // A music library's books are albums and its authors are artists (lib/music.ts).
+  const baseT = useT();
+  const music = isMusicLibraryType(libraryType);
+  const t = useMemo(() => withMusicWording(baseT, music), [baseT, music]);
   const limit = 60;
   const sortRelevanceScope =
     browseType === "episode"
