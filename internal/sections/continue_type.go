@@ -99,7 +99,7 @@ func ContinueTypeAllowsNextUp(typ ContinueType) bool {
 
 func IsAudiobookLibraryType(libraryType string) bool {
 	switch strings.ToLower(strings.TrimSpace(libraryType)) {
-	case "audiobook", "audiobooks":
+	case "audiobook", "audiobooks", "music":
 		return true
 	default:
 		return false
