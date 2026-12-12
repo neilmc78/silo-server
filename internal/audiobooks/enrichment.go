@@ -235,7 +235,9 @@ func (e *Enricher) HasPendingItems(ctx context.Context) (bool, error) {
 			  AND EXISTS (
 			      SELECT 1
 			      FROM media_item_libraries mil
+			      JOIN media_folders mf ON mf.id = mil.media_folder_id
 			      WHERE mil.content_id = mi.content_id
+			        AND lower(btrim(mf.type)) <> 'music'
 			  )
 			  AND NOT EXISTS (
 			      SELECT 1
@@ -391,7 +393,9 @@ func (e *Enricher) claimBatch(ctx context.Context) ([]enrichmentItemRow, error) 
 			  AND EXISTS (
 			      SELECT 1
 			      FROM media_item_libraries mil
+			      JOIN media_folders mf ON mf.id = mil.media_folder_id
 			      WHERE mil.content_id = mi.content_id
+			        AND lower(btrim(mf.type)) <> 'music'
 			  )
 			  AND NOT EXISTS (
 			      SELECT 1
