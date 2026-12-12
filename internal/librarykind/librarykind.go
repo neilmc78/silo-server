@@ -23,6 +23,7 @@ type Kinds struct {
 	Ebook     bool
 	Podcast   bool
 	Manga     bool
+	Music     bool
 }
 
 // Of resolves every predicate for one library type in a single call.
@@ -35,6 +36,7 @@ func Of(libraryType string) Kinds {
 		Ebook:     IsEbook(libraryType),
 		Podcast:   IsPodcast(libraryType),
 		Manga:     IsManga(libraryType),
+		Music:     IsMusic(libraryType),
 	}
 }
 
@@ -67,14 +69,22 @@ func IsMixed(libraryType string) bool {
 	return normalize(libraryType) == "mixed"
 }
 
-// IsAudiobook reports whether the library type is an audiobook library.
+// IsAudiobook reports whether the library type runs the audiobook pipeline.
+// Music libraries do: an album folder is scanned as a book whose parts are
+// its tracks. IsMusic tells the two apart where they differ.
 func IsAudiobook(libraryType string) bool {
 	switch normalize(libraryType) {
-	case "audiobook", "audiobooks":
+	case "audiobook", "audiobooks", "music":
 		return true
 	default:
 		return false
 	}
+}
+
+// IsMusic reports whether the library type is a music library. Music
+// libraries are also audiobook libraries (see IsAudiobook).
+func IsMusic(libraryType string) bool {
+	return normalize(libraryType) == "music"
 }
 
 // IsEbook reports whether the library type is an ebook library.
