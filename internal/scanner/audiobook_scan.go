@@ -23,6 +23,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/fspath"
 	"github.com/Silo-Server/silo-server/internal/idgen"
+	"github.com/Silo-Server/silo-server/internal/librarykind"
 	"github.com/Silo-Server/silo-server/internal/models"
 	"github.com/Silo-Server/silo-server/internal/titleutil"
 )
@@ -1312,6 +1313,9 @@ func (s *Scanner) reconcileAudiobookFolder(ctx context.Context, folder *models.M
 			return s.reconcileRejectedAudiobook(ctx, folder, folderPath, physical, inventoryAt, rejection, skipped)
 		}
 		return outcome, fmt.Errorf("parse audiobook folder %s: %w", folderPath, err)
+	}
+	if librarykind.IsMusic(folder.Type) {
+		applyMusicTags(parsed)
 	}
 	if err := audiobookRootUnmoved(folderPath, physical, physicalErr); err != nil {
 		return outcome, err
