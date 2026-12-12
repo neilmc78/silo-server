@@ -31,8 +31,11 @@ export interface AudiobookPlayerProps {
   autoPlay?: boolean;
   /** A music album: tracks instead of chapters (musicPlayback.ts). */
   music?: boolean;
-  /** Start the album shuffled, on a random track. */
+  /** Shuffle is on. */
   shuffle?: boolean;
+  /** Start the album on a random track, as its Shuffle button does. */
+  startShuffled?: boolean;
+  onShuffleChange?: (on: boolean) => void;
   onClose?: () => void;
   /** The last track ended (a queued album follows, albumQueue.ts). */
   onFinished?: () => void;
@@ -52,6 +55,8 @@ export default function AudiobookPlayer({
   autoPlay = true,
   music = false,
   shuffle = false,
+  startShuffled = false,
+  onShuffleChange,
   onClose,
   onFinished,
   onPlaybackStateChange,
@@ -66,7 +71,9 @@ export default function AudiobookPlayer({
     smartRewindEnabled: prefs.smartRewind,
     onStopRequested: onClose,
     music,
-    startShuffled: shuffle,
+    shuffle,
+    startShuffled,
+    onShuffleChange,
     onFinished,
   });
   const [mode, setMode] = useState<"mini" | "now-listening">("mini");
