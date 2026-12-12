@@ -8,7 +8,9 @@ export function ShuffleButton({ on, onChange }: { on: boolean; onChange: (on: bo
   return (
     <button
       type="button"
-      className={cn("player-utility-btn px-2", on && "text-primary")}
+      // data-active marks it as the speed presets do: white with an amber dot.
+      className={cn("player-utility-btn px-2", on && "text-[#e8b86e]")}
+      data-active={on ? "true" : undefined}
       onClick={() => onChange(!on)}
       aria-label={label}
       aria-pressed={on}
