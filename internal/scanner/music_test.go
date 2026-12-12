@@ -65,15 +65,17 @@ func TestMusicFeaturedArtistsReadsArtistAndTitleCredits(t *testing.T) {
 // record size first; like CD folders, they are one album's discs.
 func TestRecordFoldersAreDiscs(t *testing.T) {
 	for name, want := range map[string]int{
-		"12 Vinyl 01": 1,
-		"12 Vinyl 02": 2,
-		"Vinyl 3":     3,
-		"LP1":         1,
-		"CD 5":        5,
-		`12" LP 2`:    2,
-		"72 Seasons":  0,
-		"Vinyl":       0,
-		"12 Songs":    0,
+		"12 Vinyl 01":      1,
+		"12 Vinyl 02":      2,
+		"Vinyl 3":          3,
+		"LP1":              1,
+		"CD 5":             5,
+		"Digital Media 01": 1,
+		"Digital Media 04": 4,
+		`12" LP 2`:         2,
+		"72 Seasons":       0,
+		"Vinyl":            0,
+		"12 Songs":         0,
 	} {
 		if got := audiobookDiscNumber(name); got != want {
 			t.Errorf("audiobookDiscNumber(%q) = %d, want %d", name, got, want)
