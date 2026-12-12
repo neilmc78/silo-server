@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { useT, type Translate } from "@/i18n";
+import { type Translate } from "@/i18n";
+import { usePlayerT } from "./musicPlayback";
 import {
   AUDIOBOOK_RATE_MAX,
   AUDIOBOOK_RATE_MIN,
@@ -28,7 +29,7 @@ interface SpeedControlProps {
  * playback engine.
  */
 export function SpeedControl({ value, onChange }: SpeedControlProps) {
-  const t = useT();
+  const t = usePlayerT();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const valueRef = useRef(value);
@@ -164,7 +165,7 @@ function StepperButton({
   onHoldStart: (direction: 1 | -1) => void;
   onHoldStop: () => void;
 }) {
-  const t = useT();
+  const t = usePlayerT();
   const Icon = direction === 1 ? Plus : Minus;
   return (
     <button
