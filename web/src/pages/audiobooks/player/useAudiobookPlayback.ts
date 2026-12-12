@@ -58,6 +58,8 @@ export interface UseAudiobookPlaybackOptions {
   onStopRequested?: () => void;
   /** A music album: one file per track, and shuffle is offered (shuffle.ts). */
   music?: boolean;
+  /** Start a music album shuffled from a random track, as its Shuffle button does. */
+  startShuffled?: boolean;
 }
 
 export interface AudiobookPlayback {
@@ -234,6 +236,7 @@ export function useAudiobookPlayback({
   smartRewindEnabled = true,
   onStopRequested,
   music = false,
+  startShuffled = false,
 }: UseAudiobookPlaybackOptions): AudiobookPlayback {
   const config = usePlayerConfig();
   const onStopRequestedRef = useRef(onStopRequested);
@@ -265,13 +268,18 @@ export function useAudiobookPlayback({
   // A music album with shuffle left on plays in a random order. Started from
   // the beginning, it starts on the order's first track rather than track 1.
   const [shuffleOrder, setShuffleOrder] = useState<number[] | null>(() => {
-    if (!music || parts.length < 2 || !readShufflePreference()) return null;
+    if (!music || parts.length < 2) return null;
+    if (startShuffled) {
+      writeShufflePreference(true);
+      return shuffledOrder(parts.length);
+    }
+    if (!readShufflePreference()) return null;
     return requestedPositionSeconds > 0
       ? shuffledOrder(parts.length, findPartIndex(parts, requestedPositionSeconds))
       : shuffledOrder(parts.length);
   });
   const [shuffledStartSeconds] = useState(() =>
-    shuffleOrder && requestedPositionSeconds <= 0
+    shuffleOrder && (startShuffled || requestedPositionSeconds <= 0)
       ? (parts[shuffleOrder[0] ?? 0]?.start ?? 0)
       : null,
   );
