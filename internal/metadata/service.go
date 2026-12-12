@@ -24,6 +24,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/database/queryattr"
 	"github.com/Silo-Server/silo-server/internal/idgen"
 	"github.com/Silo-Server/silo-server/internal/lang"
+	"github.com/Silo-Server/silo-server/internal/librarykind"
 	"github.com/Silo-Server/silo-server/internal/logredact"
 	"github.com/Silo-Server/silo-server/internal/metadata/showstatus"
 	"github.com/Silo-Server/silo-server/internal/models"
@@ -921,7 +922,7 @@ func (s *MetadataService) Process(ctx context.Context, req ProcessRequest) (*Pro
 	}
 
 	resolveChain := func(contentLevel string) ([]Provider, error) {
-		chain, err := s.resolveChainCached(ctx, folderID, contentLevel)
+		chain, err := s.resolveChainCached(ctx, folderID, s.libraryChainLevel(ctx, folderID, contentLevel))
 		if err != nil {
 			return nil, fmt.Errorf("resolve %s provider chain: %w", contentLevel, err)
 		}
@@ -6655,7 +6656,7 @@ func (s *MetadataService) SearchProviders(ctx context.Context, query SearchQuery
 
 	// Search uses the item-level chain. Video child records search through the
 	// series chain; non-video content searches through its own content level.
-	contentLevel := providerChainContentLevel(query.ContentType)
+	contentLevel := s.libraryChainLevel(ctx, folderID, providerChainContentLevel(query.ContentType))
 	chain, err := s.resolveChainCached(ctx, folderID, contentLevel)
 	if err != nil {
 		return nil, fmt.Errorf("resolving provider chain: %w", err)
@@ -6740,6 +6741,21 @@ func providerIDsConfirm(got, want map[string]string) bool {
 		}
 	}
 	return true
+}
+
+// libraryChainLevel is the chain level library folderID runs for level. A
+// music library's albums are audiobook items, but their sources are the
+// library's "music" chain, which the audiobook enricher runs too; a manual
+// match or refresh must ask the same sources.
+func (s *MetadataService) libraryChainLevel(ctx context.Context, folderID int, level string) string {
+	if level != "audiobook" || folderID <= 0 || s.folderRepo == nil {
+		return level
+	}
+	folder, err := s.folderRepo.GetByID(ctx, folderID)
+	if err != nil || folder == nil || !librarykind.IsMusic(folder.Type) {
+		return level
+	}
+	return "music"
 }
 
 func providerChainContentLevel(contentType string) string {
