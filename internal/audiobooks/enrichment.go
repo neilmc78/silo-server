@@ -108,8 +108,11 @@ type enrichmentItemRow struct {
 	// SeriesPosition is the item's whole-number audiobook_series index, or 0.
 	SeriesPosition int
 	// SeriesName is the item's audiobook_series name, or empty.
-	SeriesName  string
-	ProviderIDs map[string]string
+	SeriesName string
+	// ContentLevel is the metadata chain level of the item's library:
+	// "music" for a music library, else "audiobook".
+	ContentLevel string
+	ProviderIDs  map[string]string
 	// Chain holds the slugs of the providers resolved for this item, so a
 	// failure takes its retry-after from those providers' pauses only.
 	Chain []string
@@ -235,9 +238,7 @@ func (e *Enricher) HasPendingItems(ctx context.Context) (bool, error) {
 			  AND EXISTS (
 			      SELECT 1
 			      FROM media_item_libraries mil
-			      JOIN media_folders mf ON mf.id = mil.media_folder_id
 			      WHERE mil.content_id = mi.content_id
-			        AND lower(btrim(mf.type)) <> 'music'
 			  )
 			  AND NOT EXISTS (
 			      SELECT 1
@@ -393,9 +394,7 @@ func (e *Enricher) claimBatch(ctx context.Context) ([]enrichmentItemRow, error) 
 			  AND EXISTS (
 			      SELECT 1
 			      FROM media_item_libraries mil
-			      JOIN media_folders mf ON mf.id = mil.media_folder_id
 			      WHERE mil.content_id = mi.content_id
-			        AND lower(btrim(mf.type)) <> 'music'
 			  )
 			  AND NOT EXISTS (
 			      SELECT 1
@@ -547,13 +546,29 @@ const enrichmentItemColumns = `
 			), 0) AS series_position,
 			COALESCE((
 				SELECT s.series_name FROM audiobook_series s WHERE s.content_id = mi.content_id
-			), '') AS series_name
+			), '') AS series_name,
+			COALESCE((
+				SELECT CASE WHEN lower(btrim(mf.type)) = 'music' THEN 'music' ELSE 'audiobook' END
+				FROM media_item_libraries mil
+				JOIN media_folders mf ON mf.id = mil.media_folder_id
+				WHERE mil.content_id = mi.content_id
+				ORDER BY mil.media_folder_id
+				LIMIT 1
+			), 'audiobook') AS content_level
 `
 
 // columnTargets returns the scan targets for enrichmentItemColumns.
 func (item *enrichmentItemRow) columnTargets() []any {
 	return []any{&item.Title, &item.Year, &item.FolderID, &item.Language, &item.Author,
-		&item.Narrators, &item.SeriesPosition, &item.SeriesName}
+		&item.Narrators, &item.SeriesPosition, &item.SeriesName, &item.ContentLevel}
+}
+
+// level is the item's metadata chain level.
+func (item *enrichmentItemRow) level() string {
+	if item.ContentLevel == "" {
+		return audiobookItemType
+	}
+	return item.ContentLevel
 }
 
 // enrichItem runs the Search → GetMetadata → persist cycle for a single item.
@@ -569,7 +584,7 @@ func (e *Enricher) enrichItem(ctx context.Context, item enrichmentItemRow) error
 		return e.completeWithoutMetadata(ctx, item, EnrichmentOutcomeSkipped)
 	}
 
-	providers, err := e.resolveChain(ctx, item.FolderID)
+	providers, err := e.resolveChain(ctx, item.FolderID, item.level())
 	if err != nil {
 		resolveErr := fmt.Errorf("resolving audiobook chain for folder %d: %w", item.FolderID, err)
 		// Classify the cause, not the wrapper: folder 403 must not read as
@@ -632,7 +647,9 @@ func (e *Enricher) enrichItem(ctx context.Context, item enrichmentItemRow) error
 		return persistErr
 	}
 	e.enqueueRemoteArtwork(ctx, item.ContentID, accumulator)
-	e.autoLinkLiteraryWork(ctx, item.ContentID)
+	if item.level() == audiobookItemType {
+		e.autoLinkLiteraryWork(ctx, item.ContentID)
+	}
 
 	slog.InfoContext(ctx, "audiobook enrichment: enriched", "component", "audiobooks",
 		"content_id", item.ContentID,
@@ -645,12 +662,13 @@ func (e *Enricher) enrichItem(ctx context.Context, item enrichmentItemRow) error
 	return nil
 }
 
-// resolveChain returns the audiobook provider chain of library folderID.
-func (e *Enricher) resolveChain(ctx context.Context, folderID int) ([]metadata.Provider, error) {
+// resolveChain returns library folderID's provider chain at level: "audiobook",
+// or "music" for a music library, whose albums have their own sources.
+func (e *Enricher) resolveChain(ctx context.Context, folderID int, level string) ([]metadata.Provider, error) {
 	if e.resolveProviders != nil {
-		return e.resolveProviders(ctx, folderID, audiobookItemType)
+		return e.resolveProviders(ctx, folderID, level)
 	}
-	return metadata.ResolveChain(ctx, folderID, audiobookItemType, e.chainRepo, e.resolver)
+	return metadata.ResolveChain(ctx, folderID, level, e.chainRepo, e.resolver)
 }
 
 func (e *Enricher) autoLinkLiteraryWork(ctx context.Context, contentID string) {
