@@ -10,6 +10,7 @@ export function isMusicLibraryType(libraryType: string | undefined | null): bool
 }
 
 export const MUSIC_LABELS = {
+  music: "Music",
   albums: "Albums",
   artists: "Artists",
   tracks: "Tracks",
