@@ -25,6 +25,7 @@ import type { AudiobookFile } from "@/lib/audiobooks/types";
 import { PlayerConfigProvider, type PlayerConfig } from "@/player/context/PlayerConfigContext";
 import { storage } from "@/utils/storage";
 import type { AudiobookPlayerControls, AudiobookPlayerStatus } from "./AudiobookPlayer";
+import { loadQueuedAlbum, type QueuedAlbum } from "./albumQueue";
 
 const AudiobookPlayer = lazyWithExtraMessages(() => import("./AudiobookPlayer"));
 
@@ -46,6 +47,8 @@ export interface AudiobookPlaybackStartInput {
   music?: boolean;
   /** Start the album shuffled, on a random track. */
   shuffle?: boolean;
+  /** Albums to play after this one, in order (albumQueue.ts). */
+  queue?: QueuedAlbum[];
 }
 
 interface ActiveAudiobookPlayback extends AudiobookPlaybackStartInput {
@@ -107,6 +110,20 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
     setActive(null);
     setActiveRequest(null);
   }, []);
+
+  // A music collection queues its albums: when one finishes, the next starts.
+  // The player stays on the finished album if the next can't be loaded.
+  const queueRef = useRef<QueuedAlbum[] | undefined>(undefined);
+  useEffect(() => {
+    queueRef.current = activeRequest?.queue;
+  }, [activeRequest]);
+  const handleFinished = useCallback(() => {
+    const queue = queueRef.current;
+    if (!queue || queue.length === 0) return;
+    void loadQueuedAlbum(queue).then((next) => {
+      if (next && queueRef.current === queue) startPlayback(next);
+    });
+  }, [startPlayback]);
 
   // React.lazy keeps a failed chunk import failed, so the player can't start
   // again until the page reloads; say so instead of dropping the tap.
@@ -185,6 +202,7 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
                 music={activeRequest.music}
                 shuffle={activeRequest.shuffle}
                 onClose={stopPlayback}
+                onFinished={handleFinished}
                 onPlaybackStateChange={setActive}
                 onControlsChange={setControls}
               />
