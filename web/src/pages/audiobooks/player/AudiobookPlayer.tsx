@@ -4,6 +4,7 @@ import { useAudiobookKeyboardShortcuts } from "./useAudiobookKeyboardShortcuts";
 import { useAudiobookPlayback } from "./useAudiobookPlayback";
 import { useAudiobookPrefs } from "./useAudiobookPrefs";
 import { MiniBar } from "./MiniBar";
+import { MusicPlaybackContext } from "./musicPlayback";
 import { NowListening } from "./NowListening";
 
 export interface AudiobookPlayerStatus {
@@ -28,6 +29,8 @@ export interface AudiobookPlayerProps {
   files: AudiobookFile[];
   initialPositionSeconds?: number;
   autoPlay?: boolean;
+  /** A music album: tracks instead of chapters (musicPlayback.ts). */
+  music?: boolean;
   onClose?: () => void;
   onPlaybackStateChange?: (status: AudiobookPlayerStatus) => void;
   onControlsChange?: (controls: AudiobookPlayerControls | null) => void;
@@ -43,6 +46,7 @@ export default function AudiobookPlayer({
   files,
   initialPositionSeconds = 0,
   autoPlay = true,
+  music = false,
   onClose,
   onPlaybackStateChange,
   onControlsChange,
@@ -149,7 +153,7 @@ export default function AudiobookPlayer({
   ]);
 
   return (
-    <>
+    <MusicPlaybackContext.Provider value={music}>
       {playback.hasFile && (
         <audio
           ref={playback.audioRef}
@@ -182,6 +186,6 @@ export default function AudiobookPlayer({
           onCollapse={() => setMode("mini")}
         />
       )}
-    </>
+    </MusicPlaybackContext.Provider>
   );
 }
