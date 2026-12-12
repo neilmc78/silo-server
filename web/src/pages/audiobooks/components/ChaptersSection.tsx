@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { numberText, useT, type Translate } from "@/i18n";
 import type { AudiobookChapter, AudiobookFile } from "@/lib/audiobooks/types";
@@ -18,6 +18,22 @@ interface Row {
   durationSeconds: number;
   label: string;
   positionIndex: number; // 1-based
+  /** The number shown: the track's place on its disc for an album with discs. */
+  displayIndex: number;
+  /** The disc folder an album's track is on, when its tracks span several. */
+  disc: string | null;
+}
+
+/** A path's parent folder, or "" for a bare name. */
+function parentFolder(path: string | undefined): string {
+  if (!path) return "";
+  const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return cut > 0 ? path.slice(0, cut) : "";
+}
+
+function folderName(folder: string): string {
+  const cut = Math.max(folder.lastIndexOf("/"), folder.lastIndexOf("\\"));
+  return folder.slice(cut + 1);
 }
 
 /** A book this short lists every chapter without a Show all toggle. */
@@ -27,11 +43,21 @@ const ROWS_BEFORE_CURRENT = 3;
 /** Rows the collapsed list shows in all. */
 const COLLAPSED_ROWS = 8;
 
-function buildRows(t: Translate, files: AudiobookFile[]): Row[] {
+function buildRows(t: Translate, files: AudiobookFile[], music: boolean): Row[] {
   const rows: Row[] = [];
   let offset = 0;
   let positionIndex = 1;
+  // An album split across disc folders ("CD 1", "Vinyl 2") lists each disc
+  // under its folder's name, numbering its tracks from 1.
+  const withDiscs = music && new Set(files.map((file) => parentFolder(file.path))).size > 1;
+  let disc: string | null = null;
+  let displayIndex = 0;
   for (const file of files) {
+    const fileDisc = withDiscs ? folderName(parentFolder(file.path)) : null;
+    if (fileDisc !== disc) {
+      disc = fileDisc;
+      displayIndex = 0;
+    }
     if (file.chapters) {
       for (const ch of file.chapters) {
         rows.push({
@@ -40,6 +66,8 @@ function buildRows(t: Translate, files: AudiobookFile[]): Row[] {
           durationSeconds: Math.max(0, (ch.end_seconds ?? ch.start_seconds) - ch.start_seconds),
           label: ch.title || t("web.audiobooks.chapter.fallbackTitle", { number: ch.index + 1 }),
           positionIndex: positionIndex++,
+          displayIndex: withDiscs ? ++displayIndex : positionIndex - 1,
+          disc,
         });
       }
     }
@@ -79,7 +107,7 @@ export function ChaptersSection({
   const baseT = useT();
   // An album lists its tracks (lib/music.ts).
   const t = useMemo(() => withMusicWording(baseT, music, trackWording), [baseT, music]);
-  const rows = useMemo(() => buildRows(t, files), [t, files]);
+  const rows = useMemo(() => buildRows(t, files, music), [t, files, music]);
   const [expanded, setExpanded] = useState(false);
 
   const currentIndex = useMemo(() => {
@@ -124,7 +152,7 @@ export function ChaptersSection({
       </div>
 
       <ol className="grid gap-0.5">
-        {visible.map((row) => {
+        {visible.map((row, i) => {
           const index = row.positionIndex - 1;
           const isCurrent = index === currentIndex;
           // A book is heard in order, so chapters before the current one are
@@ -134,49 +162,57 @@ export function ChaptersSection({
             isCurrent && currentPositionSeconds != null
               ? Math.max(0, row.absoluteStart + row.durationSeconds - currentPositionSeconds)
               : 0;
+          const discHeading = row.disc != null && visible[i - 1]?.disc !== row.disc;
           return (
-            <li key={`${row.chapter.index}-${row.absoluteStart}`}>
-              <button
-                type="button"
-                onClick={() => onSelect(row.absoluteStart)}
-                data-current={isCurrent ? "true" : undefined}
-                aria-current={isCurrent ? "step" : undefined}
-                className={`grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 text-start transition-colors sm:grid-cols-[2rem_minmax(0,1fr)_auto_auto] sm:gap-4 ${
-                  isCurrent ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-muted/50"
-                }`}
-              >
-                <span
-                  className={`text-end text-xs tabular-nums ${
-                    isCurrent ? "text-foreground font-semibold" : "text-muted-foreground"
+            <Fragment key={`${row.chapter.index}-${row.absoluteStart}`}>
+              {discHeading && (
+                <li className="text-muted-foreground px-3 pt-4 pb-1 text-xs font-semibold tracking-wide uppercase first:pt-0">
+                  {row.disc}
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onSelect(row.absoluteStart)}
+                  data-current={isCurrent ? "true" : undefined}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 text-start transition-colors sm:grid-cols-[2rem_minmax(0,1fr)_auto_auto] sm:gap-4 ${
+                    isCurrent ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-muted/50"
                   }`}
                 >
-                  {row.positionIndex}
-                </span>
-                <span className="min-w-0">
                   <span
-                    className={`block truncate text-sm ${
-                      isDone ? "text-muted-foreground" : "font-medium"
-                    } ${isCurrent ? "font-semibold" : ""}`}
+                    className={`text-end text-xs tabular-nums ${
+                      isCurrent ? "text-foreground font-semibold" : "text-muted-foreground"
+                    }`}
                   >
-                    {row.label}
+                    {row.displayIndex}
                   </span>
-                  {isCurrent && leftInChapter > 0 && (
-                    <span className="text-muted-foreground mt-0.5 block text-xs">
-                      {t("web.audiobooks.chapters.leftInChapter", {
-                        time: formatChapterDuration(t, leftInChapter),
-                      })}
+                  <span className="min-w-0">
+                    <span
+                      className={`block truncate text-sm ${
+                        isDone ? "text-muted-foreground" : "font-medium"
+                      } ${isCurrent ? "font-semibold" : ""}`}
+                    >
+                      {row.label}
                     </span>
-                  )}
-                </span>
-                <span className="text-muted-foreground hidden text-xs tabular-nums sm:inline">
-                  {formatChapterStart(row.absoluteStart)}
-                </span>
-                <span className="text-muted-foreground flex items-center justify-end gap-1.5 text-xs tabular-nums">
-                  {isDone && <Check className="text-success size-3.5" aria-hidden="true" />}
-                  {formatChapterDuration(t, row.durationSeconds)}
-                </span>
-              </button>
-            </li>
+                    {isCurrent && leftInChapter > 0 && (
+                      <span className="text-muted-foreground mt-0.5 block text-xs">
+                        {t("web.audiobooks.chapters.leftInChapter", {
+                          time: formatChapterDuration(t, leftInChapter),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground hidden text-xs tabular-nums sm:inline">
+                    {formatChapterStart(row.absoluteStart)}
+                  </span>
+                  <span className="text-muted-foreground flex items-center justify-end gap-1.5 text-xs tabular-nums">
+                    {isDone && <Check className="text-success size-3.5" aria-hidden="true" />}
+                    {formatChapterDuration(t, row.durationSeconds)}
+                  </span>
+                </button>
+              </li>
+            </Fragment>
           );
         })}
       </ol>
