@@ -22,6 +22,8 @@ func ContentLevelsForLibraryType(libraryType string) []string {
 		return []string{"ebook"}
 	case "manga":
 		return []string{"manga"}
+	case "music":
+		return []string{"music"}
 	case "mixed":
 		return []string{"movie", "series", "season", "episode", "audiobook", "ebook"}
 	default:
