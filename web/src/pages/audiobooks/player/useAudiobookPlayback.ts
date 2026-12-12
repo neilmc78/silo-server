@@ -3,6 +3,13 @@ import { toast } from "sonner";
 import { t, useAppLanguage } from "@/i18n";
 import { useReportMediaProgress } from "@/hooks/queries/progress";
 import { buildPlayerChapters, nextChapterStart, prevChapterStart } from "@/lib/audiobooks/chapters";
+import {
+  nextTrack,
+  previousTrack,
+  readShufflePreference,
+  shuffledOrder,
+  writeShufflePreference,
+} from "./shuffle";
 import type { AudiobookFile } from "@/lib/audiobooks/types";
 import { getPersistedVolume, persistVolume } from "@/player/components/VolumeControl";
 import {
@@ -39,6 +46,9 @@ import { clampAudiobookRate, getBookRate, setBookRate } from "./useAudiobookPref
 
 const REPORT_INTERVAL_MS = 10_000;
 
+// Previous restarts a shuffled track played past this, as it does a chapter.
+const SHUFFLE_RESTART_SECONDS = 3;
+
 export interface UseAudiobookPlaybackOptions {
   contentId: string;
   files: AudiobookFile[];
@@ -46,6 +56,8 @@ export interface UseAudiobookPlaybackOptions {
   autoPlay?: boolean;
   smartRewindEnabled?: boolean;
   onStopRequested?: () => void;
+  /** A music album: one file per track, and shuffle is offered (shuffle.ts). */
+  music?: boolean;
 }
 
 export interface AudiobookPlayback {
@@ -69,6 +81,11 @@ export interface AudiobookPlayback {
   setMuted: (muted: boolean) => void;
   nextChapter: () => void;
   prevChapter: () => void;
+  /** Whether nextChapter has somewhere to go. */
+  hasNextChapter: boolean;
+  /** Shuffle, for a music album; always off otherwise. */
+  shuffle: boolean;
+  setShuffle: (on: boolean) => void;
   sleep: { setting: SleepSetting; remainingMs: number | null };
   setSleep: (next: SleepSetting) => void;
 }
@@ -212,10 +229,11 @@ function readStringPayload(
 export function useAudiobookPlayback({
   contentId,
   files,
-  initialPositionSeconds,
+  initialPositionSeconds: requestedPositionSeconds,
   autoPlay = true,
   smartRewindEnabled = true,
   onStopRequested,
+  music = false,
 }: UseAudiobookPlaybackOptions): AudiobookPlayback {
   const config = usePlayerConfig();
   const onStopRequestedRef = useRef(onStopRequested);
@@ -244,6 +262,24 @@ export function useAudiobookPlayback({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- untitled chapters get a translated fallback title
     [files, language],
   );
+  // A music album with shuffle left on plays in a random order. Started from
+  // the beginning, it starts on the order's first track rather than track 1.
+  const [shuffleOrder, setShuffleOrder] = useState<number[] | null>(() => {
+    if (!music || parts.length < 2 || !readShufflePreference()) return null;
+    return requestedPositionSeconds > 0
+      ? shuffledOrder(parts.length, findPartIndex(parts, requestedPositionSeconds))
+      : shuffledOrder(parts.length);
+  });
+  const [shuffledStartSeconds] = useState(() =>
+    shuffleOrder && requestedPositionSeconds <= 0
+      ? (parts[shuffleOrder[0] ?? 0]?.start ?? 0)
+      : null,
+  );
+  const initialPositionSeconds = shuffledStartSeconds ?? requestedPositionSeconds;
+  const shuffleOrderRef = useRef(shuffleOrder);
+  useEffect(() => {
+    shuffleOrderRef.current = shuffleOrder;
+  }, [shuffleOrder]);
   const [activeFileIndex, setActiveFileIndex] = useState(() => {
     return findPartIndex(parts, initialPositionSeconds);
   });
@@ -748,8 +784,8 @@ export function useAudiobookPlayback({
       reportRef.current(absolute);
     };
     const onEnded = () => {
-      const nextIndex = activeFileIndex + 1;
-      if (nextIndex < parts.length) {
+      const nextIndex = nextTrack(shuffleOrderRef.current, activeFileIndex, parts.length) ?? -1;
+      if (nextIndex >= 0) {
         const nextPart = parts[nextIndex];
         if (nextPart) {
           pendingLocalSeekRef.current = 0;
@@ -1052,15 +1088,45 @@ export function useAudiobookPlayback({
     return chapters[0] ?? null;
   }, [chapters, currentTime]);
 
+  // Shuffled, a track is a file: next and previous walk the shuffled order of
+  // files. Previous restarts the track first, as it does a chapter.
   const nextChapter = useCallback(() => {
+    if (shuffleOrder) {
+      const next = nextTrack(shuffleOrder, activeFileIndexRef.current, parts.length);
+      if (next != null && parts[next]) seekTo(parts[next].start);
+      return;
+    }
     const target = nextChapterStart(chapters, currentChapter);
     if (target != null) seekTo(target);
-  }, [chapters, currentChapter, seekTo]);
+  }, [chapters, currentChapter, parts, seekTo, shuffleOrder]);
 
   const prevChapter = useCallback(() => {
+    if (shuffleOrder) {
+      const current = activeFileIndexRef.current;
+      const start = parts[current]?.start ?? 0;
+      const previous = previousTrack(shuffleOrder, current);
+      const restart = currentTimeRef.current - start > SHUFFLE_RESTART_SECONDS || previous == null;
+      seekTo(restart ? start : (parts[previous]?.start ?? start));
+      return;
+    }
     const target = prevChapterStart(chapters, currentChapter, currentTimeRef.current);
     if (target != null) seekTo(target);
-  }, [chapters, currentChapter, seekTo]);
+  }, [chapters, currentChapter, parts, seekTo, shuffleOrder]);
+
+  const hasNextChapter = shuffleOrder
+    ? nextTrack(shuffleOrder, activeFileIndex, parts.length) != null
+    : currentChapter != null && currentChapter.index + 1 < chapters.length;
+
+  const setShuffle = useCallback(
+    (on: boolean) => {
+      if (!music) return;
+      writeShufflePreference(on);
+      setShuffleOrder(
+        on && parts.length > 1 ? shuffledOrder(parts.length, activeFileIndexRef.current) : null,
+      );
+    },
+    [music, parts.length],
+  );
 
   const [sleepSetting, setSleepSetting] = useState<SleepSetting>({ kind: "off" });
   const [sleepTargetMs, setSleepTargetMs] = useState<number | null>(null);
@@ -1139,6 +1205,9 @@ export function useAudiobookPlayback({
     setMuted,
     nextChapter,
     prevChapter,
+    hasNextChapter,
+    shuffle: shuffleOrder != null,
+    setShuffle,
     sleep: { setting: sleepSetting, remainingMs: sleepRemainingMs },
     setSleep,
   };
