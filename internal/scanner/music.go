@@ -3,6 +3,7 @@ package scanner
 import (
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/Silo-Server/silo-server/internal/fspath"
@@ -22,10 +23,15 @@ import (
 //     name, so the album page and the player list the tracks.
 //
 // The path fallbacks the audiobook parse applied stay where the tags named
-// nothing.
-func applyMusicTags(book *parsedAudiobook) {
+// nothing, except the year: an album folder's "(1997)" names the original
+// release, and wins over a reissue's tagged year.
+func applyMusicTags(book *parsedAudiobook, folderPath string) {
 	if book == nil || len(book.Files) == 0 {
 		return
+	}
+	if year := musicFolderYear(folderPath); year > 0 && year != book.Year {
+		book.Year = year
+		book.ReleaseDate = ""
 	}
 	first := book.Files[0].Tags
 	if album := strings.TrimSpace(first["album"]); album != "" {
@@ -64,6 +70,20 @@ func applyMusicTags(book *parsedAudiobook) {
 			EndSeconds:   end,
 		}}
 	}
+}
+
+// musicFolderYearRE reads an album folder's year: "Title (1997)",
+// "Title [1997]" or "1997 - Title".
+var musicFolderYearRE = regexp.MustCompile(`(?:[(\[]((?:19|20)\d{2})[)\]]\s*$)|(?:^((?:19|20)\d{2})\s+-\s+)`)
+
+// musicFolderYear returns the year an album's folder names, or 0.
+func musicFolderYear(folderPath string) int {
+	m := musicFolderYearRE.FindStringSubmatch(filepath.Base(folderPath))
+	if m == nil {
+		return 0
+	}
+	year, _ := strconv.Atoi(m[1] + m[2])
+	return year
 }
 
 // musicArtists returns the album's artists: album_artist, else artist. Tag
