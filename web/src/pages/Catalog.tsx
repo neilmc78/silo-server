@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { useSearchParams } from "react-router";
 import { CheckSquare, RefreshCw, Search, Trash2, X } from "lucide-react";
 
@@ -20,6 +21,9 @@ import { querySortToSelectValue } from "@/lib/collectionSortConfig";
 import { useSearchScopeChips } from "@/hooks/useSearchMediaScope";
 import { useRemoveHistory } from "@/hooks/queries/history";
 import { useStartShuffle } from "@/hooks/queries/shuffles";
+import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
+import { loadQueuedAlbum } from "@/pages/audiobooks/player/albumQueue";
+import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
 import { useRequestFeatureStatus } from "@/hooks/queries/useRequests";
 import { useWatchlistTitles } from "@/hooks/queries/watchlistTitles";
 import WatchlistTabs, { WatchlistTabPanel } from "@/components/watchlist/WatchlistTabs";
@@ -127,6 +131,8 @@ function CatalogResults({
   const allowPersonalizedOverlayControls = catalogSourceAllowsOverlay(state.source);
   const removeHistory = useRemoveHistory();
   const { startShuffle, isStarting: isStartingShuffle } = useStartShuffle();
+  const audiobookPlayback = useAudiobookPlaybackController();
+  const isMusicAudioCollection = useIsMusicLibrary(state.library_id);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
@@ -306,8 +312,46 @@ function CatalogResults({
   const totalItems = catalogQuery.data?.totalItems ?? 0;
   const shuffleCollectionId = isCollectionSource ? state.collection_id?.trim() : undefined;
   const shuffleKind = state.source === "user_collection" ? "user_collection" : "library_collection";
+  // A collection of music albums plays them in order instead of shuffling
+  // (albumQueue.ts); shuffle, when on, works within each album.
+  const collectionAlbums = useMemo(() => {
+    if (!isCollectionSource) return [];
+    const albums: BrowseItem[] = [];
+    const pages = catalogQuery.data?.pages ?? new Map<number, BrowseItem[]>();
+    [...pages.keys()]
+      .sort((a, b) => a - b)
+      .forEach((key) => {
+        albums.push(...(pages.get(key) ?? []));
+      });
+    return albums;
+  }, [catalogQuery.data?.pages, isCollectionSource]);
+  const musicCollection =
+    isMusicAudioCollection &&
+    collectionAlbums.length > 0 &&
+    collectionAlbums.every((item) => item.type === "audiobook");
+  const [startingAlbums, setStartingAlbums] = useState(false);
+  const collectionPlay = musicCollection
+    ? {
+        starting: startingAlbums,
+        onPlay: () => {
+          if (!audiobookPlayback) return;
+          setStartingAlbums(true);
+          void loadQueuedAlbum(
+            collectionAlbums.map((item) => ({
+              contentId: item.content_id,
+              libraryId: state.library_id,
+            })),
+          )
+            .then((first) => {
+              if (first) audiobookPlayback.startPlayback(first);
+              else toast.error(t("shuffle.nothingToPlay"));
+            })
+            .finally(() => setStartingAlbums(false));
+        },
+      }
+    : undefined;
   const collectionShuffle =
-    shuffleCollectionId && totalItems > 0
+    !musicCollection && shuffleCollectionId && totalItems > 0
       ? {
           starting: isStartingShuffle,
           onShuffle: () => startShuffle({ kind: shuffleKind, id: shuffleCollectionId }),
@@ -348,6 +392,7 @@ function CatalogResults({
           header={collectionHeader}
           libraryId={state.library_id}
           shuffle={collectionShuffle}
+          play={collectionPlay}
         />
       ) : (
         <PageHeader
