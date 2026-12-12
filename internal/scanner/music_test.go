@@ -99,3 +99,19 @@ func TestAlbumFolderYearBeatsReissueTag(t *testing.T) {
 		}
 	}
 }
+
+func TestAlbumArtistTakesTheArtistFolderSpelling(t *testing.T) {
+	folder := "/m/The Prodigy/The Fat of the Land (1997)"
+	if got := musicFolderArtistSpelling([]string{"Prodigy"}, folder); got[0] != "The Prodigy" {
+		t.Fatalf("got %q, want The Prodigy", got)
+	}
+	if got := musicFolderArtistSpelling([]string{"the prodigy"}, folder); got[0] != "The Prodigy" {
+		t.Fatalf("got %q, want The Prodigy", got)
+	}
+	if got := musicFolderArtistSpelling([]string{"Liam Howlett"}, folder); got[0] != "Liam Howlett" {
+		t.Fatalf("another artist must keep its name, got %q", got)
+	}
+	if got := musicFolderArtistSpelling([]string{"The The"}, "/m/The The/Soul Mining"); got[0] != "The The" {
+		t.Fatalf("got %q", got)
+	}
+}
