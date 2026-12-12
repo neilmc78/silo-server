@@ -11,6 +11,7 @@ import {
   normalizeQuerySortForScope,
   type QuerySortRelevanceScope,
 } from "@/lib/querySortOptions";
+import { isMusicLibraryType } from "@/lib/music";
 
 export type LibraryPageTab = "recommended" | "library" | "collections";
 // "series" | "episode" are the series-library browse modes; "books" |
@@ -110,8 +111,11 @@ export function getLibrarySortRelevanceScope(
   return "all";
 }
 
+// Music libraries are audiobook libraries on the server (lib/music.ts).
 export function isAudiobookLibraryType(libraryType: string): boolean {
-  return libraryType === "audiobook" || libraryType === "audiobooks";
+  return (
+    libraryType === "audiobook" || libraryType === "audiobooks" || isMusicLibraryType(libraryType)
+  );
 }
 
 export function isEbookLibraryType(libraryType: string): boolean {
