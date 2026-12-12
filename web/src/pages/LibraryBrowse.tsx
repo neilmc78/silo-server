@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { normalizeQueryDefinition, type QueryDefinition } from "@/api/types";
 import AudiobookGroupsView from "@/components/audiobooks/AudiobookGroupsView";
+import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
 import LetterBar from "@/components/catalog/LetterBar";
 import { useLetterBarColumns } from "@/components/catalog/letterBarLayout";
@@ -74,21 +75,33 @@ const AXIS_FILTER_FIELD: Record<Exclude<AudiobookBrowseAxis, "books">, string> =
   narrators: "narrator",
 };
 
+// A music library browses its albums and their artists (lib/music.ts).
+const MUSIC_BROWSE_AXES: readonly AudiobookBrowseAxis[] = ["books", "authors"];
+
 function AudiobookAxisTabs({
   value,
   onChange,
+  music = false,
 }: {
   value: AudiobookBrowseAxis;
   onChange: (axis: AudiobookBrowseAxis) => void;
+  music?: boolean;
 }) {
   const t = useT();
+  const axes = music ? MUSIC_BROWSE_AXES : AUDIOBOOK_BROWSE_AXES;
+  const label = (axis: AudiobookBrowseAxis) =>
+    music
+      ? axis === "authors"
+        ? MUSIC_LABELS.artists
+        : MUSIC_LABELS.albums
+      : t(AXIS_LABELS[axis]);
   return (
     <div
       role="radiogroup"
       aria-label={t("web.library.browse.axisLabel")}
       className="surface-panel inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {AUDIOBOOK_BROWSE_AXES.map((axis) => {
+      {axes.map((axis) => {
         const isActive = axis === value;
         return (
           <button
@@ -108,7 +121,7 @@ function AudiobookAxisTabs({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {t(AXIS_LABELS[axis])}
+            {label(axis)}
           </button>
         );
       })}
@@ -378,11 +391,16 @@ export default function LibraryBrowse({
     const groupedAxis = audiobookAxis as Exclude<AudiobookBrowseAxis, "books">;
     return (
       <div className="space-y-5 py-2 sm:space-y-6">
-        <AudiobookAxisTabs value={groupedAxis} onChange={(axis) => onBrowseTypeChange(axis)} />
+        <AudiobookAxisTabs
+          value={groupedAxis}
+          music={isMusicLibraryType(libraryType)}
+          onChange={(axis) => onBrowseTypeChange(axis)}
+        />
         <AudiobookGroupsView
           key={groupedAxis}
           libraryId={libraryId}
           groupBy={AXIS_GROUP_BY[groupedAxis]}
+          music={isMusicLibraryType(libraryType)}
           onSelectGroup={(name) =>
             // Drop into the Books grid filtered to the selected group. The
             // group name round-trips through the matching filter field, which
@@ -426,7 +444,11 @@ export default function LibraryBrowse({
         </div>
       ) : null}
       {audiobookAxis != null && (
-        <AudiobookAxisTabs value={audiobookAxis} onChange={(axis) => onBrowseTypeChange(axis)} />
+        <AudiobookAxisTabs
+          value={audiobookAxis}
+          music={isMusicLibraryType(libraryType)}
+          onChange={(axis) => onBrowseTypeChange(axis)}
+        />
       )}
       <CatalogFiltersPanel
         state={state}
