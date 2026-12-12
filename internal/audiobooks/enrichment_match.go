@@ -242,7 +242,7 @@ func (r *matchRun) searchProvider(ctx context.Context, i int) error {
 		Title:       query,
 		Author:      r.item.Author,
 		Year:        r.item.Year,
-		ContentType: audiobookItemType,
+		ContentType: r.item.level(),
 		ProviderIDs: r.ids,
 		Language:    r.item.Language,
 	})
@@ -551,7 +551,7 @@ func (r *matchRun) anyRecord() bool {
 }
 
 func (r *matchRun) metadataRequest(ids map[string]string) metadata.MetadataRequest {
-	return metadata.MetadataRequest{ProviderIDs: ids, ContentType: audiobookItemType, Language: r.item.Language}
+	return metadata.MetadataRequest{ProviderIDs: ids, ContentType: r.item.level(), Language: r.item.Language}
 }
 
 // admitFetched checks a fetched record against the item before any of it is
