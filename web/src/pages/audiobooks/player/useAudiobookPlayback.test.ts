@@ -768,6 +768,29 @@ describe("useAudiobookPlayback", () => {
     }
   });
 
+  it("starts shuffled from the album's Shuffle button", () => {
+    const album: AudiobookFile[] = [0, 1, 2].map((i) => ({
+      id: i + 1,
+      path: `${i}.mp3`,
+      duration_seconds: 300,
+      chapters: [{ index: i, title: `T${i}`, source: "", start_seconds: 0, end_seconds: 300 }],
+    }));
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const { result } = renderAudiobookPlayback({
+        files: album,
+        music: true,
+        startShuffled: true,
+      });
+      expect(result.current.shuffle).toBe(true);
+      expect(result.current.currentTime).toBe(300);
+      expect(window.localStorage.getItem("silo.music.shuffle")).toBe("1");
+    } finally {
+      random.mockRestore();
+      window.localStorage.removeItem("silo.music.shuffle");
+    }
+  });
+
   it("offers no shuffle outside music", () => {
     window.localStorage.setItem("silo.music.shuffle", "1");
     try {
