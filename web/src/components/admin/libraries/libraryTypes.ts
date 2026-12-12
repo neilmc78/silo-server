@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { t } from "@/i18n";
+import { MUSIC_LABELS } from "@/lib/music";
 
 // Each type's name is read when shown, in the interface language. The names are not admin
 // text: Settings > Libraries shows them to every profile.
@@ -45,9 +46,8 @@ export const LIBRARY_TYPES = [
   {
     value: "music",
     icon: Music,
-    get label() {
-      return t("web.settings.interface.builtin.music");
-    },
+    // English until the fork adds a catalog key (lib/music.ts).
+    label: MUSIC_LABELS.music,
   },
   {
     value: "ebooks",
