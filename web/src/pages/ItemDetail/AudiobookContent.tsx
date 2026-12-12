@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FolderPlus, MoreHorizontal, Pause, Play, RotateCcw } from "lucide-react";
+import { FolderPlus, MoreHorizontal, Pause, Play, RotateCcw, Shuffle } from "lucide-react";
 import AddToCollectionDialog from "@/components/AddToCollectionDialog";
 import EditMetadataDialog from "@/components/EditMetadataDialog";
 import MatchItemDialog from "@/components/MatchItemDialog";
@@ -214,7 +214,7 @@ export default function AudiobookContent({
     durationTotal > 0 ? Math.min(100, Math.round((shownPosition / durationTotal) * 100)) : 0;
 
   const openPlayer = useCallback(
-    (atSeconds: number) => {
+    (atSeconds: number, shuffle = false) => {
       audiobookPlayback?.startPlayback({
         contentId: item.content_id,
         title: item.title,
@@ -225,6 +225,7 @@ export default function AudiobookContent({
         files,
         initialPositionSeconds: atSeconds,
         music,
+        shuffle,
       });
     },
     [
@@ -383,6 +384,16 @@ export default function AudiobookContent({
                     <span className="truncate">{t("web.detail.audiobook.listenFromStart")}</span>
                   </Button>
                 )}
+                {music && files.length > 1 && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => openPlayer(0, true)}
+                    className="min-w-0 flex-1 gap-2 rounded-full"
+                  >
+                    <Shuffle className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{MUSIC_LABELS.shuffle}</span>
+                  </Button>
+                )}
                 {files.length > 0 && (
                   <Button
                     variant="secondary"
@@ -413,20 +424,26 @@ export default function AudiobookContent({
                         <MediaActionIcon action="editMetadata" />
                         {t("web.detail.actions.editMetadata")}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setMatchOpen(true)}>
-                        <MediaActionIcon action="matchItem" />
-                        {t("web.detail.actions.matchItem")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={refreshMetadataMutation.isPending}
-                        onSelect={() => setRefreshOpen(true)}
-                      >
-                        <MediaActionIcon
-                          action="refreshMetadata"
-                          isPending={refreshMetadataMutation.isPending}
-                        />
-                        {t("web.detail.actions.refreshMetadata")}
-                      </DropdownMenuItem>
+                      {/* Matching and refreshing ask metadata providers, which a
+                          music library has none of yet (lib/music.ts). */}
+                      {!music && (
+                        <DropdownMenuItem onSelect={() => setMatchOpen(true)}>
+                          <MediaActionIcon action="matchItem" />
+                          {t("web.detail.actions.matchItem")}
+                        </DropdownMenuItem>
+                      )}
+                      {!music && (
+                        <DropdownMenuItem
+                          disabled={refreshMetadataMutation.isPending}
+                          onSelect={() => setRefreshOpen(true)}
+                        >
+                          <MediaActionIcon
+                            action="refreshMetadata"
+                            isPending={refreshMetadataMutation.isPending}
+                          />
+                          {t("web.detail.actions.refreshMetadata")}
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
