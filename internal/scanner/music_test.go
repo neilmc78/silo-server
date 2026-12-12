@@ -41,3 +41,22 @@ func TestMusicArtistsFallsBackToArtistAndSplitsOnSemicolons(t *testing.T) {
 		t.Errorf("artists = %q", got)
 	}
 }
+
+func TestMusicFeaturedArtistsReadsArtistAndTitleCredits(t *testing.T) {
+	files := []parsedAudiobookFile{
+		{Tags: map[string]string{"artist": "Cheryl Cole", "title": "3 Words (feat. will.i.am)"}},
+		{Tags: map[string]string{"artist": "Cheryl Cole feat. August Rigo", "title": "Better to Lie"}},
+		{Tags: map[string]string{"artist": "Cheryl Cole; Will.I.Am", "title": "Boy Like You [ft. Dizzee Rascal & Calvin Harris]"}},
+		{Tags: map[string]string{"artist": "Cheryl Cole", "title": "Parachute"}},
+	}
+	got := musicFeaturedArtists(files, []string{"Cheryl Cole"})
+	want := []string{"will.i.am", "August Rigo", "Dizzee Rascal", "Calvin Harris"}
+	if len(got) != len(want) {
+		t.Fatalf("featured = %q, want %q", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("featured = %q, want %q", got, want)
+		}
+	}
+}
