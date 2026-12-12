@@ -1,6 +1,5 @@
 import { useRootHeightProperty } from "@/hooks/useRootHeightProperty";
 import { X, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { useT } from "@/i18n";
 import { SeekBar } from "@/player/components/SeekBar";
 import { formatTime } from "@/player/utils/formatTime";
 import { ChaptersMenu } from "@/player/components/ChaptersMenu";
@@ -10,6 +9,7 @@ import { VolumeControl } from "@/player/components/VolumeControl";
 import { CoverExpandTile } from "./CoverExpandTile";
 import { PlayerSettingsMenu } from "./PlayerSettingsMenu";
 import { AUDIOBOOK_BAR_HEIGHT_PROPERTY } from "./audiobookPlaybackContext";
+import { playbackTimeline, useMusicPlayback, usePlayerT } from "./musicPlayback";
 import { SkipIcon } from "./SkipIcon";
 import { SpeedControl } from "./SpeedControl";
 import type { AudiobookPlayback } from "./useAudiobookPlayback";
@@ -40,7 +40,11 @@ export function MiniBar({
   onExpand,
   autoFocusExpand,
 }: MiniBarProps) {
-  const t = useT();
+  const t = usePlayerT();
+  // An album plays track by track: its timeline is the playing track, and the
+  // transport steps between tracks instead of skipping seconds.
+  const music = useMusicPlayback();
+  const timeline = playbackTimeline(playback, music);
   // Now Listening unmounts the bar while it covers the page. The height stays
   // published meanwhile, so the padding that clears the bar doesn't drop and
   // pull a page scrolled to its end up under it. AudiobookPlaybackProvider
@@ -65,11 +69,11 @@ export function MiniBar({
       style={{ insetInlineStart: "var(--app-sidebar-offset, 0px)" }}
     >
       <SeekBar
-        currentTime={playback.currentTime}
-        duration={playback.duration}
-        buffered={playback.buffered}
-        chapters={playback.chapters}
-        onSeek={playback.seekTo}
+        currentTime={timeline.currentTime}
+        duration={timeline.duration}
+        buffered={timeline.buffered}
+        chapters={timeline.chapters}
+        onSeek={timeline.seekTo}
         onSkip={{
           back: () => playback.skip(-prefs.skipBack),
           forward: () => playback.skip(prefs.skipForward),
@@ -114,9 +118,9 @@ export function MiniBar({
                 dir="ltr"
                 className="font-mono text-[0.6875rem] tracking-[0.12em] normal-case tabular-nums"
               >
-                {formatTime(playback.currentTime)}
+                {formatTime(timeline.currentTime)}
                 <span className="mx-1 opacity-50">{TIME_SEPARATOR}</span>
-                {formatTime(playback.duration)}
+                {formatTime(timeline.duration)}
               </span>
             </div>
           </div>
@@ -125,7 +129,7 @@ export function MiniBar({
         {/* Transport and time read left to right in every language, like the timeline. */}
         <div dir="ltr" className="flex flex-none items-center justify-center gap-2 sm:gap-3">
           {hasChapters && (
-            <span className="hidden sm:contents">
+            <span className={music ? "contents" : "hidden sm:contents"}>
               <CircleButton
                 size="sm"
                 variant="secondary"
@@ -139,17 +143,19 @@ export function MiniBar({
             </span>
           )}
 
-          <CircleButton
-            size="sm"
-            variant="secondary"
-            ariaLabel={t("web.audiobooks.player.skipBack", { seconds: prefs.skipBack })}
-            title={t("web.audiobooks.player.skipBackTitle", { seconds: prefs.skipBack })}
-            className="group"
-            onClick={() => playback.skip(-prefs.skipBack)}
-            disabled={!playback.hasFile}
-          >
-            <SkipIcon direction="back" seconds={prefs.skipBack} />
-          </CircleButton>
+          {!music && (
+            <CircleButton
+              size="sm"
+              variant="secondary"
+              ariaLabel={t("web.audiobooks.player.skipBack", { seconds: prefs.skipBack })}
+              title={t("web.audiobooks.player.skipBackTitle", { seconds: prefs.skipBack })}
+              className="group"
+              onClick={() => playback.skip(-prefs.skipBack)}
+              disabled={!playback.hasFile}
+            >
+              <SkipIcon direction="back" seconds={prefs.skipBack} />
+            </CircleButton>
+          )}
 
           <CircleButton
             size="md"
@@ -174,20 +180,22 @@ export function MiniBar({
             )}
           </CircleButton>
 
-          <CircleButton
-            size="sm"
-            variant="secondary"
-            ariaLabel={t("web.audiobooks.player.skipForward", { seconds: prefs.skipForward })}
-            title={t("web.audiobooks.player.skipForwardTitle", { seconds: prefs.skipForward })}
-            className="group"
-            onClick={() => playback.skip(prefs.skipForward)}
-            disabled={!playback.hasFile}
-          >
-            <SkipIcon direction="forward" seconds={prefs.skipForward} />
-          </CircleButton>
+          {!music && (
+            <CircleButton
+              size="sm"
+              variant="secondary"
+              ariaLabel={t("web.audiobooks.player.skipForward", { seconds: prefs.skipForward })}
+              title={t("web.audiobooks.player.skipForwardTitle", { seconds: prefs.skipForward })}
+              className="group"
+              onClick={() => playback.skip(prefs.skipForward)}
+              disabled={!playback.hasFile}
+            >
+              <SkipIcon direction="forward" seconds={prefs.skipForward} />
+            </CircleButton>
+          )}
 
           {hasChapters && (
-            <span className="hidden sm:contents">
+            <span className={music ? "contents" : "hidden sm:contents"}>
               <CircleButton
                 size="sm"
                 variant="secondary"

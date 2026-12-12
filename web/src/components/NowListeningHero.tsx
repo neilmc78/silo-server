@@ -20,6 +20,7 @@ import { useSectionTitle } from "@/lib/sectionTitle";
 import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
 
 import "@/pages/audiobooks/audiobooks.css";
+import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
 
 interface NowListeningHeroProps {
   /** A resolved continue-listening section; items are in-progress audiobooks. */
@@ -122,6 +123,7 @@ export default function NowListeningHero({ section, libraryId }: NowListeningHer
   const rest = section.items.slice(1);
   const sectionTitle = useSectionTitle();
   const audiobookPlayback = useAudiobookPlaybackController();
+  const music = useIsMusicLibrary(libraryId);
   // The section payload has no chapters or credits; the item detail fills in
   // author/narrator, chapter marks, and the files needed for one-click resume.
   const { data: fetchedDetail } = useCatalogItemDetail(deck?.content_id, libraryId);
@@ -198,6 +200,7 @@ export default function NowListeningHero({ section, libraryId }: NowListeningHer
         posterThumbhash: deck.poster_thumbhash,
         files,
         initialPositionSeconds: positionSeconds > 0 ? positionSeconds : 0,
+        music,
       });
     }
     // Without files yet (detail still loading), fall through to the detail
