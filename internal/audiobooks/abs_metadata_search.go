@@ -47,7 +47,7 @@ func (s ABSMetadataSearch) searchProviders(ctx context.Context) ([]metadata.Sear
 	var out []metadata.SearchProvider
 	seen := map[string]bool{}
 	for _, folder := range folders {
-		chain, err := e.resolveChain(ctx, folder)
+		chain, err := e.resolveChain(ctx, folder, audiobookItemType)
 		if err != nil {
 			return nil, err
 		}
