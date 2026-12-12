@@ -95,10 +95,14 @@ fi
 # 3. Pick a fresh build/<date> name (14, 14b, 14c, ...).
 DAY=$(date -u +%Y-%m-%d)
 BUILD="build/$DAY"
-for s in b c d e f g h i j; do
+for s in {b..z}; do
   git rev-parse --verify --quiet "origin/$BUILD" >/dev/null || break
   BUILD="build/$DAY$s"
 done
+if git rev-parse --verify --quiet "origin/$BUILD" >/dev/null; then
+  echo "every build/$DAY name up to z is taken; delete some of today's build branches" >&2
+  exit 1
+fi
 out branch "$BUILD"
 
 # 4. Replay each branch's own commits on top of Silo. A commit whose change
