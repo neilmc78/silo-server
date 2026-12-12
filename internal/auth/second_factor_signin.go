@@ -66,8 +66,9 @@ func (s *Service) reserveSecondStep(ctx context.Context, userID int) error {
 		return nil
 	}
 	// No address is passed: the second step has one budget per account,
-	// and no address can spend a budget of its own once that is used.
-	if _, retryAfter, ok := s.signInAttempts.Reserve(ctx, secondStepKey(userID), ""); !ok {
+	// and no address can spend a budget of its own once that is used. No
+	// attempt id either, so every answer counts, repeated or not.
+	if _, retryAfter, ok := s.signInAttempts.Reserve(ctx, secondStepKey(userID), "", ""); !ok {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
