@@ -59,6 +59,7 @@ export default function AudiobookPlayer({
     autoPlay,
     smartRewindEnabled: prefs.smartRewind,
     onStopRequested: onClose,
+    music,
   });
   const [mode, setMode] = useState<"mini" | "now-listening">("mini");
   // The mini bar unmounts while Now Listening is open, so once the view has

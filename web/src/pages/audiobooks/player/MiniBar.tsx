@@ -10,6 +10,7 @@ import { CoverExpandTile } from "./CoverExpandTile";
 import { PlayerSettingsMenu } from "./PlayerSettingsMenu";
 import { AUDIOBOOK_BAR_HEIGHT_PROPERTY } from "./audiobookPlaybackContext";
 import { playbackTimeline, useMusicPlayback, usePlayerT } from "./musicPlayback";
+import { ShuffleButton } from "./ShuffleButton";
 import { SkipIcon } from "./SkipIcon";
 import { SpeedControl } from "./SpeedControl";
 import type { AudiobookPlayback } from "./useAudiobookPlayback";
@@ -54,8 +55,7 @@ export function MiniBar({
     keepAfterUnmount: true,
   });
   const hasChapters = playback.chapters.length > 0;
-  const hasNextChapter =
-    playback.currentChapter != null && playback.currentChapter.index + 1 < playback.chapters.length;
+  const hasNextChapter = playback.hasNextChapter;
 
   // Starts where the shell's sidebar ends. `--app-sidebar-offset` snaps when
   // the sidebar collapses or expands on a title's page, while the sidebar
@@ -232,6 +232,7 @@ export function MiniBar({
               onSeek={playback.seekTo}
             />
           )}
+          {music && <ShuffleButton on={playback.shuffle} onChange={playback.setShuffle} />}
           <SpeedControl value={playback.rate} onChange={playback.setRate} />
           <PlayerSettingsMenu prefs={prefs} />
           {onClose && (
