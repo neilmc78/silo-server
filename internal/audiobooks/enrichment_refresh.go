@@ -253,7 +253,7 @@ func (e *Enricher) refreshMatched(ctx context.Context, item enrichmentItemRow) e
 	if item.FolderID == 0 {
 		return fmt.Errorf("audiobook %s is in no library", item.ContentID)
 	}
-	providers, err := e.resolveChain(ctx, item.FolderID)
+	providers, err := e.resolveChain(ctx, item.FolderID, item.level())
 	if err != nil {
 		return fmt.Errorf("resolving audiobook chain for folder %d: %w", item.FolderID, err)
 	}
