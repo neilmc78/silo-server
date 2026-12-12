@@ -34,6 +34,8 @@ export interface AudiobookPlayerProps {
   /** Start the album shuffled, on a random track. */
   shuffle?: boolean;
   onClose?: () => void;
+  /** The last track ended (a queued album follows, albumQueue.ts). */
+  onFinished?: () => void;
   onPlaybackStateChange?: (status: AudiobookPlayerStatus) => void;
   onControlsChange?: (controls: AudiobookPlayerControls | null) => void;
 }
@@ -51,6 +53,7 @@ export default function AudiobookPlayer({
   music = false,
   shuffle = false,
   onClose,
+  onFinished,
   onPlaybackStateChange,
   onControlsChange,
 }: AudiobookPlayerProps) {
@@ -64,6 +67,7 @@ export default function AudiobookPlayer({
     onStopRequested: onClose,
     music,
     startShuffled: shuffle,
+    onFinished,
   });
   const [mode, setMode] = useState<"mini" | "now-listening">("mini");
   // The mini bar unmounts while Now Listening is open, so once the view has
