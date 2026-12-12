@@ -18,6 +18,7 @@ import type { AudiobookFile } from "@/lib/audiobooks/types";
 import { PlaybackConfigProvider } from "@/playback/PlaybackConfigProvider";
 import type { AudiobookPlayerControls, AudiobookPlayerStatus } from "./AudiobookPlayer";
 import { loadQueuedAlbum, type QueuedAlbum } from "./albumQueue";
+import { readShufflePreference, writeShufflePreference } from "./shuffle";
 
 const AudiobookPlayer = lazyWithExtraMessages(() => import("./AudiobookPlayer"));
 
@@ -54,6 +55,9 @@ export interface AudiobookPlaybackControllerValue {
   startPlayback: (input: AudiobookPlaybackStartInput) => void;
   stopPlayback: () => void;
   toggleActivePlayback: () => void;
+  /** Shuffle for music albums, remembered across albums and visits. */
+  shuffle: boolean;
+  setShuffle: (on: boolean) => void;
 }
 
 const AudiobookPlaybackControllerContext = createContext<AudiobookPlaybackControllerValue | null>(
@@ -73,17 +77,27 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
   const profileId = profile?.id ?? null;
   const playbackProfileRef = useRef<string | null>(null);
 
-  const startPlayback = useCallback((input: AudiobookPlaybackStartInput) => {
-    setControls(null);
-    setActive(null);
-    setActiveRequest((previous) => ({
-      ...input,
-      requestKey:
-        previous?.contentId === input.contentId
-          ? previous.requestKey
-          : (previous?.requestKey ?? 0) + 1,
-    }));
+  const [shuffle, setShuffleState] = useState(readShufflePreference);
+  const setShuffle = useCallback((on: boolean) => {
+    writeShufflePreference(on);
+    setShuffleState(on);
   }, []);
+
+  const startPlayback = useCallback(
+    (input: AudiobookPlaybackStartInput) => {
+      if (input.shuffle) setShuffle(true);
+      setControls(null);
+      setActive(null);
+      setActiveRequest((previous) => ({
+        ...input,
+        requestKey:
+          previous?.contentId === input.contentId
+            ? previous.requestKey
+            : (previous?.requestKey ?? 0) + 1,
+      }));
+    },
+    [setShuffle],
+  );
 
   const stopPlayback = useCallback(() => {
     setControls(null);
@@ -156,8 +170,10 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
       startPlayback,
       stopPlayback,
       toggleActivePlayback,
+      shuffle,
+      setShuffle,
     }),
-    [active, activeRequest, startPlayback, stopPlayback, toggleActivePlayback],
+    [active, activeRequest, setShuffle, shuffle, startPlayback, stopPlayback, toggleActivePlayback],
   );
 
   return (
@@ -181,7 +197,9 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
                 initialPositionSeconds={activeRequest.initialPositionSeconds}
                 autoPlay={activeRequest.autoPlay}
                 music={activeRequest.music}
-                shuffle={activeRequest.shuffle}
+                shuffle={shuffle}
+                startShuffled={activeRequest.shuffle}
+                onShuffleChange={setShuffle}
                 onClose={stopPlayback}
                 onFinished={handleFinished}
                 onPlaybackStateChange={setActive}
