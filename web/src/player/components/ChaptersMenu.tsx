@@ -5,7 +5,8 @@ import { findActiveChapterIndex } from "../utils/chapters";
 import { formatTime } from "../utils/formatTime";
 import { PreviewImage } from "./PreviewImage";
 import { PlayerMenuSurface } from "./PlayerMenuSurface";
-import { numberText, useT } from "@/i18n";
+import { numberText } from "@/i18n";
+import { usePlayerT } from "@/pages/audiobooks/player/musicPlayback";
 
 interface ChaptersMenuProps {
   chapters: PlayerChapter[];
@@ -24,7 +25,8 @@ export function ChaptersMenu({
   onOpenChange,
   hideTrigger = false,
 }: ChaptersMenuProps) {
-  const t = useT();
+  // An album lists tracks (lib/music.ts); every other player keeps chapters.
+  const t = usePlayerT();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = useCallback(
