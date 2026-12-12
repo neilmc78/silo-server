@@ -22,7 +22,7 @@ import { useAmbientColor } from "@/hooks/useAmbientColor";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
-import { trackWording, withMusicWording } from "@/lib/music";
+import { MUSIC_LABELS, trackWording, withMusicWording } from "@/lib/music";
 import { canCurateMetadata as canCurateMetadataForUser } from "@/lib/permissions";
 import { ChaptersSection } from "@/pages/audiobooks/components/ChaptersSection";
 import { NarratorPicker } from "@/pages/audiobooks/components/NarratorPicker";
@@ -459,7 +459,14 @@ export default function AudiobookContent({
               })}
             </p>
           )}
-          {narrator && (
+          {narrator && music && (
+            // An album's narrators are its featured artists (lib/music.ts).
+            <p className="text-foreground/80 text-sm sm:text-base">
+              <span className="me-1">{MUSIC_LABELS.featuring}</span>
+              <span className="text-foreground font-semibold">{narrator}</span>
+            </p>
+          )}
+          {narrator && !music && (
             <p className="text-foreground/80 text-sm sm:text-base">
               {t("web.detail.books.narratedBy", {
                 label: (chunks) => <span>{chunks}</span>,
