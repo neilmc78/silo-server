@@ -12,6 +12,7 @@ import { SleepTimerMenu } from "@/player/components/SleepTimerMenu";
 import { VolumeControl } from "@/player/components/VolumeControl";
 import { playbackTimeline, useMusicPlayback, usePlayerT } from "./musicPlayback";
 import { PlayerSettingsMenu } from "./PlayerSettingsMenu";
+import { ShuffleButton } from "./ShuffleButton";
 import { SkipIcon } from "./SkipIcon";
 import { SpeedControl, formatRate } from "./SpeedControl";
 import type { AudiobookPlayback } from "./useAudiobookPlayback";
@@ -102,8 +103,7 @@ export function NowListening({
   const bookTimeLeft = formatListeningTimeLeft(playback.currentTime, playback.duration);
   const tint = posterThumbhash ? getAverageColor(posterThumbhash) : null;
   const tintStyle = tint ? ({ "--book-tint": tint } as CSSProperties) : undefined;
-  const hasNextChapter =
-    playback.currentChapter != null && playback.currentChapter.index + 1 < playback.chapters.length;
+  const hasNextChapter = playback.hasNextChapter;
 
   return (
     <div
@@ -303,6 +303,7 @@ export function NowListening({
                 onSeek={playback.seekTo}
               />
             )}
+            {music && <ShuffleButton on={playback.shuffle} onChange={playback.setShuffle} />}
             <SpeedControl value={playback.rate} onChange={playback.setRate} />
           </div>
         </div>
