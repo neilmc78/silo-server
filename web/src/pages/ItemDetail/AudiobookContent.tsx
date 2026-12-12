@@ -439,14 +439,12 @@ export default function AudiobookContent({
                         <MediaActionIcon action="editMetadata" />
                         {t("web.detail.actions.editMetadata")}
                       </DropdownMenuItem>
-                      {/* Match searches the audiobook sources, not an album's
-                          music sources; Refresh runs the music sources. */}
-                      {!music && (
-                        <DropdownMenuItem onSelect={() => setMatchOpen(true)}>
-                          <MediaActionIcon action="matchItem" />
-                          {t("web.detail.actions.matchItem")}
-                        </DropdownMenuItem>
-                      )}
+                      {/* An album matches and refreshes through its library's
+                          music sources. */}
+                      <DropdownMenuItem onSelect={() => setMatchOpen(true)}>
+                        <MediaActionIcon action="matchItem" />
+                        {t("web.detail.actions.matchItem")}
+                      </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={refreshMetadataMutation.isPending}
                         onSelect={() => setRefreshOpen(true)}
