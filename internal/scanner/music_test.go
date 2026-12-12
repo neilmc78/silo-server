@@ -16,7 +16,7 @@ func TestApplyMusicTagsReadsAlbumArtistAndTrackTitles(t *testing.T) {
 			{Path: "/m/Simon & Garfunkel/Bridge/02 - El Condor Pasa.flac", Duration: 186, Tags: map[string]string{}},
 		},
 	}
-	applyMusicTags(book)
+	applyMusicTags(book, "")
 
 	if book.Title != "Bridge over Troubled Water" {
 		t.Errorf("title = %q", book.Title)
@@ -77,6 +77,23 @@ func TestRecordFoldersAreDiscs(t *testing.T) {
 	} {
 		if got := audiobookDiscNumber(name); got != want {
 			t.Errorf("audiobookDiscNumber(%q) = %d, want %d", name, got, want)
+		}
+	}
+}
+
+func TestAlbumFolderYearBeatsReissueTag(t *testing.T) {
+	book := &parsedAudiobook{
+		Year:        2012,
+		ReleaseDate: "2012",
+		Files:       []parsedAudiobookFile{{Path: "/m/The Prodigy/The Fat of the Land (1997)/CD 01/01.mp3"}},
+	}
+	applyMusicTags(book, "/m/The Prodigy/The Fat of the Land (1997)")
+	if book.Year != 1997 || book.ReleaseDate != "" {
+		t.Fatalf("year %d, release date %q; want 1997 and none", book.Year, book.ReleaseDate)
+	}
+	for folder, want := range map[string]int{"1994 - Music for the Jilted Generation": 1994, "Experience [1992]": 1992, "72 Seasons": 0, "1999": 0} {
+		if got := musicFolderYear(folder); got != want {
+			t.Errorf("musicFolderYear(%q) = %d, want %d", folder, got, want)
 		}
 	}
 }
