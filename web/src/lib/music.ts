@@ -15,6 +15,7 @@ export const MUSIC_LABELS = {
   artists: "Artists",
   tracks: "Tracks",
   featuring: "Featuring",
+  play: "Play",
   shuffle: "Shuffle",
   shuffleOn: "Shuffle on",
   shuffleOff: "Shuffle off",
