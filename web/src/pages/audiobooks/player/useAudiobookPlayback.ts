@@ -60,6 +60,8 @@ export interface UseAudiobookPlaybackOptions {
   music?: boolean;
   /** Start a music album shuffled from a random track, as its Shuffle button does. */
   startShuffled?: boolean;
+  /** The last track ended and the session was stopped. */
+  onFinished?: () => void;
 }
 
 export interface AudiobookPlayback {
@@ -237,7 +239,12 @@ export function useAudiobookPlayback({
   onStopRequested,
   music = false,
   startShuffled = false,
+  onFinished,
 }: UseAudiobookPlaybackOptions): AudiobookPlayback {
+  const onFinishedRef = useRef(onFinished);
+  useEffect(() => {
+    onFinishedRef.current = onFinished;
+  }, [onFinished]);
   const config = usePlayerConfig();
   const onStopRequestedRef = useRef(onStopRequested);
   useEffect(() => {
@@ -820,6 +827,7 @@ export function useAudiobookPlayback({
         sessionIdRef.current = null;
         setSessionState((current) => ({ ...current, sessionId: null }));
       }
+      onFinishedRef.current?.();
     };
     const onError = () => {
       const err = audio.error;
