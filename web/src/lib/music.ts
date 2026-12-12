@@ -11,6 +11,7 @@ export function isMusicLibraryType(libraryType: string | undefined | null): bool
 
 export const MUSIC_LABELS = {
   music: "Music",
+  album: "Album",
   albums: "Albums",
   artists: "Artists",
   tracks: "Tracks",
@@ -59,4 +60,20 @@ export function trackWording(text: string): string {
     .replace(/\bchapters\b/g, "tracks")
     .replace(/\bChapter\b/g, "Track")
     .replace(/\bchapter\b/g, "track");
+}
+
+/** An item's type label, naming a music library's albums as albums. */
+export function musicItemTypeLabel(label: string, type: string, music: boolean): string {
+  return music && type === "audiobook" ? MUSIC_LABELS.album : label;
+}
+
+/** The folders holding an album's tracks: one for an album folder. */
+export function albumFolders(paths: (string | undefined)[]): string[] {
+  const folders = new Set<string>();
+  for (const path of paths) {
+    if (!path) continue;
+    const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+    folders.add(cut > 0 ? path.slice(0, cut) : path);
+  }
+  return [...folders];
 }
