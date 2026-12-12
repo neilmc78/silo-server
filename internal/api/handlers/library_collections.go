@@ -684,7 +684,7 @@ func templateEligibleForLibrary(tmpl templates.Template, library *models.MediaFo
 		return tmpl.MediaKind == templates.MediaMovie || tmpl.MediaKind == templates.MediaMixed
 	case "series", "tv", "show", "shows", "tvshows":
 		return tmpl.MediaKind == templates.MediaTV || tmpl.MediaKind == templates.MediaMixed
-	case "audiobook", "audiobooks":
+	case "audiobook", "audiobooks", "music":
 		// Audiobook libraries only accept audiobook-targeted templates.
 		// Today the catalog has none (built-ins are TMDB/MDBList
 		// movie/TV imports), so this evaluates to an empty gallery —
