@@ -21,6 +21,8 @@ import { useRefreshItemMetadata } from "@/hooks/queries/items";
 import { useAmbientColor } from "@/hooks/useAmbientColor";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
+import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
+import { trackWording, withMusicWording } from "@/lib/music";
 import { canCurateMetadata as canCurateMetadataForUser } from "@/lib/permissions";
 import { ChaptersSection } from "@/pages/audiobooks/components/ChaptersSection";
 import { NarratorPicker } from "@/pages/audiobooks/components/NarratorPicker";
@@ -138,7 +140,9 @@ export default function AudiobookContent({
   item: ItemDetail & { type: "audiobook" };
   libraryId?: number;
 }) {
-  const t = useT();
+  const music = useIsMusicLibrary(libraryId);
+  const baseT = useT();
+  const t = useMemo(() => withMusicWording(baseT, music, trackWording), [baseT, music]);
   const [searchParams] = useSearchParams();
   const handledPlayParamRef = useRef(false);
   const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
@@ -519,6 +523,7 @@ export default function AudiobookContent({
           </div>
 
           <ChaptersSection
+            music={music}
             files={files}
             currentPositionSeconds={currentPlayerSeconds ?? (hasProgress ? resumeSeconds : null)}
             onSelect={(seconds) => openPlayer(seconds)}
