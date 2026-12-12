@@ -1190,7 +1190,7 @@ func (s *Scanner) reconcileAudiobookFolder(ctx context.Context, folder *models.M
 		return fmt.Errorf("parse audiobook folder %s: %w", folderPath, err)
 	}
 	if librarykind.IsMusic(folder.Type) {
-		applyMusicTags(parsed)
+		applyMusicTags(parsed, folderPath)
 	}
 	if err := audiobookRootUnmoved(folderPath, physical, physicalErr); err != nil {
 		return err
