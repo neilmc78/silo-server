@@ -36,6 +36,8 @@ export interface AudiobookPlaybackStartInput {
   autoPlay?: boolean;
   /** A music album, which the player shows track by track. */
   music?: boolean;
+  /** Start the album shuffled, on a random track. */
+  shuffle?: boolean;
 }
 
 interface ActiveAudiobookPlayback extends AudiobookPlaybackStartInput {
@@ -162,6 +164,7 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
                 initialPositionSeconds={activeRequest.initialPositionSeconds}
                 autoPlay={activeRequest.autoPlay}
                 music={activeRequest.music}
+                shuffle={activeRequest.shuffle}
                 onClose={stopPlayback}
                 onPlaybackStateChange={setActive}
                 onControlsChange={setControls}

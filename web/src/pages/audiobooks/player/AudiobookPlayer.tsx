@@ -31,6 +31,8 @@ export interface AudiobookPlayerProps {
   autoPlay?: boolean;
   /** A music album: tracks instead of chapters (musicPlayback.ts). */
   music?: boolean;
+  /** Start the album shuffled, on a random track. */
+  shuffle?: boolean;
   onClose?: () => void;
   onPlaybackStateChange?: (status: AudiobookPlayerStatus) => void;
   onControlsChange?: (controls: AudiobookPlayerControls | null) => void;
@@ -47,6 +49,7 @@ export default function AudiobookPlayer({
   initialPositionSeconds = 0,
   autoPlay = true,
   music = false,
+  shuffle = false,
   onClose,
   onPlaybackStateChange,
   onControlsChange,
@@ -60,6 +63,7 @@ export default function AudiobookPlayer({
     smartRewindEnabled: prefs.smartRewind,
     onStopRequested: onClose,
     music,
+    startShuffled: shuffle,
   });
   const [mode, setMode] = useState<"mini" | "now-listening">("mini");
   // The mini bar unmounts while Now Listening is open, so once the view has
