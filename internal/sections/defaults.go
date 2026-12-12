@@ -280,6 +280,14 @@ func defaultLibrarySectionsForType(libraryID *int, libraryType string) []*PageSe
 			{ID: idRecommendedForYou, Scope: scopeLibrary, LibraryID: libraryID, Position: 4, SectionType: SectionRecommendedForYou, Title: titleRecommendedForYou, ItemLimit: betaLibraryItemLimit, Config: emptyCfg, Enabled: true},
 			{ID: "default-random-audiobooks", Scope: scopeLibrary, LibraryID: libraryID, Position: 5, SectionType: SectionRandom, Title: titleRandomPicks, ItemLimit: betaLibraryItemLimit, Config: defaultMediaScopeConfig("audiobook"), Enabled: true},
 		}
+	case "music":
+		// Music libraries run the audiobook pipeline: albums are audiobook
+		// items, so the rows scope to "audiobook" with music titles.
+		return []*PageSection{
+			{ID: idContinueListening, Scope: scopeLibrary, LibraryID: libraryID, Position: 0, SectionType: SectionContinueWatching, Title: titleContinueListening, ItemLimit: betaLibraryItemLimit, Config: ContinueTypeConfig(ContinueTypeListening), Enabled: true},
+			{ID: "default-recently-added-music", Scope: scopeLibrary, LibraryID: libraryID, Position: 1, SectionType: SectionRecentlyAdded, Title: titleRecentlyAdded, ItemLimit: betaLibraryItemLimit, Config: defaultMediaScopeConfig("audiobook"), Enabled: true},
+			{ID: "default-random-music", Scope: scopeLibrary, LibraryID: libraryID, Position: 2, SectionType: SectionRandom, Title: titleRandomPicks, ItemLimit: betaLibraryItemLimit, Config: defaultMediaScopeConfig("audiobook"), Enabled: true},
+		}
 	case "ebooks", "ebook":
 		return []*PageSection{
 			{ID: idContinueReading, Scope: scopeLibrary, LibraryID: libraryID, Position: 0, SectionType: SectionContinueWatching, Title: titleContinueReading, ItemLimit: betaLibraryItemLimit, Config: ContinueTypeConfig(ContinueTypeReading), Enabled: true},
