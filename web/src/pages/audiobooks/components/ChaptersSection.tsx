@@ -2,11 +2,14 @@ import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { numberText, useT, type Translate } from "@/i18n";
 import type { AudiobookChapter, AudiobookFile } from "@/lib/audiobooks/types";
+import { trackWording, withMusicWording } from "@/lib/music";
 
 interface ChaptersSectionProps {
   files: AudiobookFile[];
   currentPositionSeconds: number | null;
   onSelect: (absoluteSeconds: number) => void;
+  /** An album: chapters read as tracks. */
+  music?: boolean;
 }
 
 interface Row {
@@ -67,8 +70,15 @@ function formatChapterStart(totalSeconds: number): string {
  * chapter the listener is in, with finished chapters ticked, and a toggle for
  * the full list.
  */
-export function ChaptersSection({ files, currentPositionSeconds, onSelect }: ChaptersSectionProps) {
-  const t = useT();
+export function ChaptersSection({
+  files,
+  currentPositionSeconds,
+  onSelect,
+  music = false,
+}: ChaptersSectionProps) {
+  const baseT = useT();
+  // An album lists its tracks (lib/music.ts).
+  const t = useMemo(() => withMusicWording(baseT, music, trackWording), [baseT, music]);
   const rows = useMemo(() => buildRows(t, files), [t, files]);
   const [expanded, setExpanded] = useState(false);
 
