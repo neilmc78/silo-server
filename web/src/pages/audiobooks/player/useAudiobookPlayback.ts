@@ -3,13 +3,7 @@ import { toast } from "sonner";
 import { t, useAppLanguage } from "@/i18n";
 import { useReportMediaProgress } from "@/hooks/queries/progress";
 import { buildPlayerChapters, nextChapterStart, prevChapterStart } from "@/lib/audiobooks/chapters";
-import {
-  nextTrack,
-  previousTrack,
-  readShufflePreference,
-  shuffledOrder,
-  writeShufflePreference,
-} from "./shuffle";
+import { nextTrack, previousTrack, shuffledOrder } from "./shuffle";
 import type { AudiobookFile } from "@/lib/audiobooks/types";
 import { getPersistedVolume, persistVolume } from "@/player/components/VolumeControl";
 import {
@@ -58,8 +52,12 @@ export interface UseAudiobookPlaybackOptions {
   onStopRequested?: () => void;
   /** A music album: one file per track, and shuffle is offered (shuffle.ts). */
   music?: boolean;
+  /** Shuffle is on (the playback provider holds it, so every view agrees). */
+  shuffle?: boolean;
   /** Start a music album shuffled from a random track, as its Shuffle button does. */
   startShuffled?: boolean;
+  /** Turns shuffle on or off; without it, shuffle stays as given. */
+  onShuffleChange?: (on: boolean) => void;
   /** The last track ended and the session was stopped. */
   onFinished?: () => void;
 }
@@ -238,7 +236,9 @@ export function useAudiobookPlayback({
   smartRewindEnabled = true,
   onStopRequested,
   music = false,
+  shuffle = false,
   startShuffled = false,
+  onShuffleChange,
   onFinished,
 }: UseAudiobookPlaybackOptions): AudiobookPlayback {
   const onFinishedRef = useRef(onFinished);
@@ -274,13 +274,10 @@ export function useAudiobookPlayback({
   );
   // A music album with shuffle left on plays in a random order. Started from
   // the beginning, it starts on the order's first track rather than track 1.
+  const shuffleOn = music && shuffle && parts.length > 1;
   const [shuffleOrder, setShuffleOrder] = useState<number[] | null>(() => {
-    if (!music || parts.length < 2) return null;
-    if (startShuffled) {
-      writeShufflePreference(true);
-      return shuffledOrder(parts.length);
-    }
-    if (!readShufflePreference()) return null;
+    if (!shuffleOn) return null;
+    if (startShuffled) return shuffledOrder(parts.length);
     return requestedPositionSeconds > 0
       ? shuffledOrder(parts.length, findPartIndex(parts, requestedPositionSeconds))
       : shuffledOrder(parts.length);
@@ -1133,15 +1130,19 @@ export function useAudiobookPlayback({
     ? nextTrack(shuffleOrder, activeFileIndex, parts.length) != null
     : currentChapter != null && currentChapter.index + 1 < chapters.length;
 
+  // Shuffle turned on mid-album keeps the playing track and shuffles the
+  // rest after it; turned off, the album plays on in order from here.
+  const [orderedFor, setOrderedFor] = useState(shuffleOn);
+  if (orderedFor !== shuffleOn) {
+    setOrderedFor(shuffleOn);
+    setShuffleOrder(shuffleOn ? shuffledOrder(parts.length, activeFileIndex) : null);
+  }
+
   const setShuffle = useCallback(
     (on: boolean) => {
-      if (!music) return;
-      writeShufflePreference(on);
-      setShuffleOrder(
-        on && parts.length > 1 ? shuffledOrder(parts.length, activeFileIndexRef.current) : null,
-      );
+      if (music) onShuffleChange?.(on);
     },
-    [music, parts.length],
+    [music, onShuffleChange],
   );
 
   const [sleepSetting, setSleepSetting] = useState<SleepSetting>({ kind: "off" });
