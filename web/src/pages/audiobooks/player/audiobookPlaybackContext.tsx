@@ -42,6 +42,8 @@ export interface AudiobookPlaybackStartInput {
   files: AudiobookFile[];
   initialPositionSeconds?: number;
   autoPlay?: boolean;
+  /** A music album, which the player shows track by track. */
+  music?: boolean;
 }
 
 interface ActiveAudiobookPlayback extends AudiobookPlaybackStartInput {
@@ -178,6 +180,7 @@ export function AudiobookPlaybackProvider({ children }: { children: ReactNode })
                 files={activeRequest.files}
                 initialPositionSeconds={activeRequest.initialPositionSeconds}
                 autoPlay={activeRequest.autoPlay}
+                music={activeRequest.music}
                 onClose={stopPlayback}
                 onPlaybackStateChange={setActive}
                 onControlsChange={setControls}
