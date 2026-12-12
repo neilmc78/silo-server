@@ -127,7 +127,9 @@ export function ChaptersSection({
         {visible.map((row) => {
           const index = row.positionIndex - 1;
           const isCurrent = index === currentIndex;
-          const isDone = currentIndex >= 0 && index < currentIndex;
+          // A book is heard in order, so chapters before the current one are
+          // done. An album's tracks are picked and shuffled, so none are.
+          const isDone = !music && currentIndex >= 0 && index < currentIndex;
           const leftInChapter =
             isCurrent && currentPositionSeconds != null
               ? Math.max(0, row.absoluteStart + row.durationSeconds - currentPositionSeconds)
