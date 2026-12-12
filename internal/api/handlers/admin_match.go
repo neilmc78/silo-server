@@ -13,6 +13,7 @@ import (
 
 	"github.com/Silo-Server/silo-server/internal/access"
 	"github.com/Silo-Server/silo-server/internal/cache"
+	"github.com/Silo-Server/silo-server/internal/librarykind"
 	"github.com/Silo-Server/silo-server/internal/metadata"
 	"github.com/Silo-Server/silo-server/internal/models"
 )
@@ -68,6 +69,46 @@ func NewAdminMatchHandler(
 	}
 }
 
+// matchMusicFolderLookup tells music libraries apart; matchPeopleLookup reads
+// an item's credits. Both are optional on the handler's dependencies.
+type matchMusicFolderLookup interface {
+	FolderIsMusic(ctx context.Context, folderID int) (bool, error)
+}
+
+type matchPeopleLookup interface {
+	GetPeople(ctx context.Context, contentID string) ([]models.ItemPerson, error)
+}
+
+// musicAlbumArtist names the album's first artist for a music album's search,
+// so a short title such as "Bad" reaches the music sources as "Bad Michael
+// Jackson". It is empty for anything else, or when the typed title already
+// names the artist.
+func (h *AdminMatchHandler) musicAlbumArtist(ctx context.Context, item *models.MediaItem, folderID int, title string) string {
+	folders, ok := h.folders.(matchMusicFolderLookup)
+	people, okPeople := h.items.(matchPeopleLookup)
+	if !ok || !okPeople || item == nil || item.Type != "audiobook" || folderID <= 0 {
+		return ""
+	}
+	if music, err := folders.FolderIsMusic(ctx, folderID); err != nil || !music {
+		return ""
+	}
+	credits, err := people.GetPeople(ctx, item.ContentID)
+	if err != nil {
+		return ""
+	}
+	for _, person := range credits {
+		name := strings.TrimSpace(person.Name)
+		if person.Kind != models.PersonKindAuthor || name == "" {
+			continue
+		}
+		if strings.Contains(strings.ToLower(title), strings.ToLower(name)) {
+			return ""
+		}
+		return name
+	}
+	return ""
+}
+
 // --- Request/Response types ---
 
 type matchSearchRequest struct {
@@ -116,6 +157,7 @@ func (h *AdminMatchHandler) SearchAdminItemMatches(ctx context.Context, contentI
 	if query.Title == "" {
 		query.Title = item.Title
 	}
+	query.Author = h.musicAlbumArtist(ctx, item, folderID, query.Title)
 
 	// Inject any provider IDs from the request.
 	setMatchProviderID(query.ProviderIDs, "imdb", req.ImdbID)
@@ -297,6 +339,15 @@ func (l *PoolFolderLookup) GetFolderIDForItem(ctx context.Context, contentID str
 		return 0, fmt.Errorf("looking up folder for item %s: %w", contentID, err)
 	}
 	return folderID, nil
+}
+
+// FolderIsMusic reports whether a library folder is a music library.
+func (l *PoolFolderLookup) FolderIsMusic(ctx context.Context, folderID int) (bool, error) {
+	var kind string
+	if err := l.Pool.QueryRow(ctx, `SELECT type FROM media_folders WHERE id = $1`, folderID).Scan(&kind); err != nil {
+		return false, fmt.Errorf("looking up folder %d type: %w", folderID, err)
+	}
+	return librarykind.IsMusic(kind), nil
 }
 
 func (l *PoolFolderLookup) GetFolderIDsForItem(ctx context.Context, contentID string) ([]int, error) {
