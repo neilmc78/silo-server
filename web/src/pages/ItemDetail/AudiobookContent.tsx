@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import { FolderPlus, MoreHorizontal, Pause, Play, RotateCcw, Shuffle } from "lucide-react";
 import AddToCollectionDialog from "@/components/AddToCollectionDialog";
 import EditMetadataDialog from "@/components/EditMetadataDialog";
@@ -385,10 +386,20 @@ export default function AudiobookContent({
                   </Button>
                 )}
                 {music && files.length > 1 && (
+                  // While this album plays, Shuffle turns shuffle on and off;
+                  // otherwise it starts the album shuffled. White means on.
                   <Button
                     variant="secondary"
-                    onClick={() => openPlayer(0, true)}
-                    className="min-w-0 flex-1 gap-2 rounded-full"
+                    onClick={() =>
+                      isPlayerOpen
+                        ? audiobookPlayback?.setShuffle(!audiobookPlayback.shuffle)
+                        : openPlayer(0, true)
+                    }
+                    aria-pressed={audiobookPlayback?.shuffle ?? false}
+                    className={cn(
+                      "min-w-0 flex-1 gap-2 rounded-full",
+                      audiobookPlayback?.shuffle && "bg-white text-black hover:bg-white/90",
+                    )}
                   >
                     <Shuffle className="h-4 w-4 shrink-0" />
                     <span className="truncate">{MUSIC_LABELS.shuffle}</span>
@@ -424,26 +435,24 @@ export default function AudiobookContent({
                         <MediaActionIcon action="editMetadata" />
                         {t("web.detail.actions.editMetadata")}
                       </DropdownMenuItem>
-                      {/* Matching and refreshing ask metadata providers, which a
-                          music library has none of yet (lib/music.ts). */}
+                      {/* Match searches the audiobook sources, not an album's
+                          music sources; Refresh runs the music sources. */}
                       {!music && (
                         <DropdownMenuItem onSelect={() => setMatchOpen(true)}>
                           <MediaActionIcon action="matchItem" />
                           {t("web.detail.actions.matchItem")}
                         </DropdownMenuItem>
                       )}
-                      {!music && (
-                        <DropdownMenuItem
-                          disabled={refreshMetadataMutation.isPending}
-                          onSelect={() => setRefreshOpen(true)}
-                        >
-                          <MediaActionIcon
-                            action="refreshMetadata"
-                            isPending={refreshMetadataMutation.isPending}
-                          />
-                          {t("web.detail.actions.refreshMetadata")}
-                        </DropdownMenuItem>
-                      )}
+                      <DropdownMenuItem
+                        disabled={refreshMetadataMutation.isPending}
+                        onSelect={() => setRefreshOpen(true)}
+                      >
+                        <MediaActionIcon
+                          action="refreshMetadata"
+                          isPending={refreshMetadataMutation.isPending}
+                        />
+                        {t("web.detail.actions.refreshMetadata")}
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
