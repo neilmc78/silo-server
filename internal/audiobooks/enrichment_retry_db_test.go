@@ -224,10 +224,17 @@ func checkUnclaimedWriteCreatesRow(t *testing.T, ctx context.Context, pool *pgxp
 // adds an unenriched book to it with the given creation time.
 func newSweepTestLibrary(t *testing.T, ctx context.Context, pool *pgxpool.Pool) func(time.Time) string {
 	t.Helper()
+	return newSweepTestLibraryOfType(t, ctx, pool, "audiobooks")
+}
+
+// newSweepTestLibraryOfType is newSweepTestLibrary for a library of the given
+// type.
+func newSweepTestLibraryOfType(t *testing.T, ctx context.Context, pool *pgxpool.Pool, libraryType string) func(time.Time) string {
+	t.Helper()
 	var folderID int
 	if err := pool.QueryRow(ctx, `
-		INSERT INTO media_folders (type, name) VALUES ('audiobooks', $1) RETURNING id
-	`, "ab-sweep-"+uuid.NewString()).Scan(&folderID); err != nil {
+		INSERT INTO media_folders (type, name) VALUES ($1, $2) RETURNING id
+	`, libraryType, "ab-sweep-"+uuid.NewString()).Scan(&folderID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
@@ -451,6 +458,46 @@ func TestAudiobookEnrichmentSweepDrainsBacklogDB(t *testing.T) {
 	for _, id := range items {
 		if row := readRetryRow(t, ctx, pool, id); row.outcome == nil || *row.outcome != string(EnrichmentOutcomeNoMatch) {
 			t.Fatalf("item %s outcome = %v after one run, want no_match", id, row.outcome)
+		}
+	}
+}
+
+// A music library's albums run its own "music" chain, so audiobook sources
+// never search them and music sources never search audiobooks.
+func TestAudiobookEnrichmentMusicChainDB(t *testing.T) {
+	dsn := os.Getenv("SILO_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("SILO_TEST_DATABASE_URL is not set")
+	}
+	ctx := t.Context()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	base := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
+	album := newSweepTestLibraryOfType(t, ctx, pool, "music")(base)
+	book := newSweepTestLibrary(t, ctx, pool)(base.Add(time.Minute))
+	levels := map[string]bool{}
+	provider := &countingProvider{fakeAudiobookMetadataProvider: fakeAudiobookMetadataProvider{slug: "abm"}}
+	e := &Enricher{
+		pool: pool, chainRepo: metadata.NewChainRepository(pool), state: newEnrichmentStateStore(pool),
+		batchSize: 1000, workers: 1,
+		resolveProviders: func(_ context.Context, _ int, level string) ([]metadata.Provider, error) {
+			levels[level] = true
+			return []metadata.Provider{provider}, nil
+		},
+	}
+	if _, err := e.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !levels["music"] || !levels["audiobook"] {
+		t.Fatalf("chain levels resolved = %v, want music and audiobook", levels)
+	}
+	for _, id := range []string{album, book} {
+		if row := readRetryRow(t, ctx, pool, id); row.outcome == nil {
+			t.Fatalf("item %s has no outcome after the sweep", id)
 		}
 	}
 }
