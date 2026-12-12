@@ -224,6 +224,7 @@ export default function AudiobookContent({
         posterThumbhash: item.poster_thumbhash,
         files,
         initialPositionSeconds: atSeconds,
+        music,
       });
     },
     [
@@ -234,6 +235,7 @@ export default function AudiobookContent({
       item.poster_thumbhash,
       item.poster_url,
       item.title,
+      music,
       narrator,
     ],
   );
