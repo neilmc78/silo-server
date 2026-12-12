@@ -13,6 +13,7 @@ export const MUSIC_LABELS = {
   albums: "Albums",
   artists: "Artists",
   tracks: "Tracks",
+  featuring: "Featuring",
   albumCount: (count: number) => (count === 1 ? "1 album" : `${count} albums`),
 } as const;
 
@@ -39,7 +40,11 @@ export function withMusicWording<T extends (...args: never[]) => string>(
   reword: (text: string) => string = musicWording,
 ): T {
   if (!music) return t;
-  return ((...args: Parameters<T>) => reword(t(...args))) as T;
+  // Rich-text messages come back as elements, which are left as they are.
+  return ((...args: Parameters<T>) => {
+    const out: unknown = t(...args);
+    return typeof out === "string" ? reword(out) : out;
+  }) as T;
 }
 
 /** Rewords chapter text as track text, for an album's track list. */
