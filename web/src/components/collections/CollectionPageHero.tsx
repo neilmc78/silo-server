@@ -1,4 +1,5 @@
-import { Shuffle } from "lucide-react";
+import { Play, Shuffle } from "lucide-react";
+import { MUSIC_LABELS } from "@/lib/music";
 
 import { HeroBackdropArtwork } from "@/components/HeroBackdropArtwork";
 import {
@@ -27,6 +28,11 @@ interface CollectionPageHeroProps {
   libraryId?: number;
   /** Omitted when there is nothing to shuffle. */
   shuffle?: { onShuffle: () => void; starting: boolean };
+  /**
+   * A music collection plays its albums in order instead of shuffling them;
+   * this replaces the Shuffle button (pages/audiobooks/player/albumQueue.ts).
+   */
+  play?: { onPlay: () => void; starting: boolean };
 }
 
 /**
@@ -40,6 +46,7 @@ export function CollectionPageHero({
   header,
   libraryId,
   shuffle,
+  play,
 }: CollectionPageHeroProps) {
   const t = useT();
   const backdrop =
@@ -105,7 +112,17 @@ export function CollectionPageHero({
       {/* Wraps on a narrow phone, where Shuffle, Add to my Home and More actions
           don't fit on one row. */}
       <div className="flex shrink-0 flex-wrap items-center gap-3">
-        {shuffle ? (
+        {play ? (
+          <button
+            type="button"
+            disabled={play.starting}
+            onClick={play.onPlay}
+            className="pill pill-primary focus-visible:ring-ring/50 flex-1 outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-60 sm:flex-none [&_svg]:size-4"
+          >
+            <Play aria-hidden="true" className="fill-current" />
+            {MUSIC_LABELS.play}
+          </button>
+        ) : shuffle ? (
           <button
             type="button"
             disabled={shuffle.starting}
