@@ -19,7 +19,7 @@ import (
 // across: "Disc 1", "Disk 02", "CD1", "CD 2", "Part 3", "Pt. 4", "Disc 1 of 3",
 // and a record's "Vinyl 1", "LP 2" or "12 Vinyl 01" (a leading record size).
 // Removing "|part|pt" stops Part folders counting as discs.
-var audiobookDiscDirRE = regexp.MustCompile(`(?i)^(?:\d{1,2}(?:"|''|-?inch|in)?\s+)?(?:disc|disk|cd|vinyl|lp|part|pt)[\s._-]*(\d{1,3})(?:\s*of\s*\d{1,3})?$`)
+var audiobookDiscDirRE = regexp.MustCompile(`(?i)^(?:\d{1,2}(?:"|''|-?inch|in)?\s+)?(?:disc|disk|cd|vinyl|lp|part|pt|digital[\s._-]*media)[\s._-]*(\d{1,3})(?:\s*of\s*\d{1,3})?$`)
 
 const sampleDirName = "sample"
 
