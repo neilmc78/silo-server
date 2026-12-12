@@ -1,4 +1,13 @@
-import { BookHeadphones, BookMarked, BookOpen, Film, Layers, Podcast, Tv } from "lucide-react";
+import {
+  BookHeadphones,
+  BookMarked,
+  BookOpen,
+  Film,
+  Layers,
+  Music,
+  Podcast,
+  Tv,
+} from "lucide-react";
 
 import { t } from "@/i18n";
 
@@ -31,6 +40,13 @@ export const LIBRARY_TYPES = [
     icon: BookHeadphones,
     get label() {
       return t("web.common.libraryType.audiobooks");
+    },
+  },
+  {
+    value: "music",
+    icon: Music,
+    get label() {
+      return t("web.settings.interface.builtin.music");
     },
   },
   {
@@ -92,6 +108,7 @@ export function librarySettingSupport(type: string) {
   const video = ![
     "audiobook",
     "audiobooks",
+    "music",
     "ebook",
     "ebooks",
     "manga",
