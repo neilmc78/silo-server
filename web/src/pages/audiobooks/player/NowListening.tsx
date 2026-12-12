@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { numberText, useT } from "@/i18n";
+import { numberText } from "@/i18n";
+import { MUSIC_LABELS } from "@/lib/music";
 import { formatListeningTimeLeft } from "@/lib/audiobooks/duration";
 import { getAverageColor } from "@/lib/thumbhash";
 import { SeekBar } from "@/player/components/SeekBar";
@@ -9,6 +10,7 @@ import { ChaptersMenu } from "@/player/components/ChaptersMenu";
 import { CircleButton } from "@/player/components/CircleButton";
 import { SleepTimerMenu } from "@/player/components/SleepTimerMenu";
 import { VolumeControl } from "@/player/components/VolumeControl";
+import { playbackTimeline, useMusicPlayback, usePlayerT } from "./musicPlayback";
 import { PlayerSettingsMenu } from "./PlayerSettingsMenu";
 import { SkipIcon } from "./SkipIcon";
 import { SpeedControl, formatRate } from "./SpeedControl";
@@ -45,7 +47,11 @@ export function NowListening({
   prefs,
   onCollapse,
 }: NowListeningProps) {
-  const t = useT();
+  const t = usePlayerT();
+  // An album plays track by track: its timeline is the playing track, and the
+  // transport steps between tracks instead of skipping seconds.
+  const music = useMusicPlayback();
+  const timeline = playbackTimeline(playback, music);
   const [timeMode, setTimeMode] = useState<TimeMode>("total");
   const rootRef = useRef<HTMLDivElement>(null);
   const collapseRef = useRef<HTMLButtonElement>(null);
@@ -64,13 +70,13 @@ export function NowListening({
     };
   }, []);
 
-  const remaining = Math.max(0, playback.duration - playback.currentTime);
+  const remaining = Math.max(0, timeline.duration - timeline.currentTime);
   // "At current speed" only exists as a distinct reading when rate ≠ 1.
   const effectiveMode =
     timeMode === "remaining-at-speed" && playback.rate === 1 ? "remaining" : timeMode;
   const rightTimeLabel =
     effectiveMode === "total"
-      ? formatTime(playback.duration)
+      ? formatTime(timeline.duration)
       : effectiveMode === "remaining"
         ? t("web.audiobooks.player.timeRemaining", { time: formatTime(remaining) })
         : t("web.audiobooks.player.timeRemainingAtSpeed", {
@@ -145,7 +151,13 @@ export function NowListening({
             </h1>
             {currentChapter && <p className="text-foreground/80 text-base">{title}</p>}
             {author && <p className="text-foreground/70 text-sm">{author}</p>}
-            {narrator && (
+            {narrator && music && (
+              <p className="text-foreground/70 text-sm">
+                <span className="me-1">{MUSIC_LABELS.featuring}</span>
+                <span className="text-foreground">{narrator}</span>
+              </p>
+            )}
+            {narrator && !music && (
               <p className="text-foreground/70 text-sm">
                 {t("web.audiobooks.player.narratedBy", {
                   narrator,
@@ -157,11 +169,11 @@ export function NowListening({
 
           <div className="space-y-2">
             <SeekBar
-              currentTime={playback.currentTime}
-              duration={playback.duration}
-              buffered={playback.buffered}
-              chapters={playback.chapters}
-              onSeek={playback.seekTo}
+              currentTime={timeline.currentTime}
+              duration={timeline.duration}
+              buffered={timeline.buffered}
+              chapters={timeline.chapters}
+              onSeek={timeline.seekTo}
               onSkip={{
                 back: () => playback.skip(-prefs.skipBack),
                 forward: () => playback.skip(prefs.skipForward),
@@ -172,7 +184,7 @@ export function NowListening({
               dir="ltr"
               className="text-muted-foreground flex items-center justify-between text-xs tabular-nums"
             >
-              <span>{formatTime(playback.currentTime)}</span>
+              <span>{formatTime(timeline.currentTime)}</span>
               <button
                 type="button"
                 data-testid="now-listening-right-time"
@@ -204,17 +216,19 @@ export function NowListening({
               </CircleButton>
             )}
 
-            <CircleButton
-              size="sm"
-              variant="secondary"
-              ariaLabel={t("web.audiobooks.player.skipBack", { seconds: prefs.skipBack })}
-              title={t("web.audiobooks.player.skipBackTitle", { seconds: prefs.skipBack })}
-              className="group"
-              onClick={() => playback.skip(-prefs.skipBack)}
-              disabled={!playback.hasFile}
-            >
-              <SkipIcon direction="back" seconds={prefs.skipBack} size="lg" />
-            </CircleButton>
+            {!music && (
+              <CircleButton
+                size="sm"
+                variant="secondary"
+                ariaLabel={t("web.audiobooks.player.skipBack", { seconds: prefs.skipBack })}
+                title={t("web.audiobooks.player.skipBackTitle", { seconds: prefs.skipBack })}
+                className="group"
+                onClick={() => playback.skip(-prefs.skipBack)}
+                disabled={!playback.hasFile}
+              >
+                <SkipIcon direction="back" seconds={prefs.skipBack} size="lg" />
+              </CircleButton>
+            )}
 
             <CircleButton
               size="lg"
@@ -241,17 +255,19 @@ export function NowListening({
               )}
             </CircleButton>
 
-            <CircleButton
-              size="sm"
-              variant="secondary"
-              ariaLabel={t("web.audiobooks.player.skipForward", { seconds: prefs.skipForward })}
-              title={t("web.audiobooks.player.skipForwardTitle", { seconds: prefs.skipForward })}
-              className="group"
-              onClick={() => playback.skip(prefs.skipForward)}
-              disabled={!playback.hasFile}
-            >
-              <SkipIcon direction="forward" seconds={prefs.skipForward} size="lg" />
-            </CircleButton>
+            {!music && (
+              <CircleButton
+                size="sm"
+                variant="secondary"
+                ariaLabel={t("web.audiobooks.player.skipForward", { seconds: prefs.skipForward })}
+                title={t("web.audiobooks.player.skipForwardTitle", { seconds: prefs.skipForward })}
+                className="group"
+                onClick={() => playback.skip(prefs.skipForward)}
+                disabled={!playback.hasFile}
+              >
+                <SkipIcon direction="forward" seconds={prefs.skipForward} size="lg" />
+              </CircleButton>
+            )}
 
             {hasChapters && (
               <CircleButton
