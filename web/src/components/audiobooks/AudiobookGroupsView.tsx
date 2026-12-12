@@ -25,12 +25,15 @@ import { useUICustomization } from "@/hooks/useUICustomization";
 import { formatHoursMinutes } from "@/lib/audiobooks/duration";
 import { cardGridClasses } from "@/lib/uiCustomization";
 import { getInitial } from "@/lib/text";
+import { withMusicWording } from "@/lib/music";
 
 interface AudiobookGroupsViewProps {
   libraryId: number;
   groupBy: AudiobookGroupBy;
   /** Called with the group name; the parent applies it as a Books filter. */
   onSelectGroup: (name: string) => void;
+  /** A music library: authors read as artists and books as albums. */
+  music?: boolean;
 }
 
 /** "12 books · 61 hr": the group's size. */
@@ -209,8 +212,10 @@ export default function AudiobookGroupsView({
   libraryId,
   groupBy,
   onSelectGroup,
+  music = false,
 }: AudiobookGroupsViewProps) {
-  const t = useT();
+  const baseT = useT();
+  const t = useMemo(() => withMusicWording(baseT, music), [baseT, music]);
   const { cardPresentation } = useUICustomization();
   const seriesGridClasses = cardGridClasses(cardPresentation.poster_size);
   // Authors/narrators default to most-books-first (collection heavy hitters);
