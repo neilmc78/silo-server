@@ -43,6 +43,8 @@ import {
 import { useDebounce } from "@/hooks/useDebounce";
 import { useT, type Translate } from "@/i18n";
 import { itemTypeLabel } from "@/lib/itemTypeLabels";
+import { musicItemTypeLabel } from "@/lib/music";
+import { isMusicLibraryIn, useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
 import { cn } from "@/lib/utils";
 
 // IGNORABLE_UNMATCHED_TYPES are the content types an admin can mark as
@@ -68,6 +70,13 @@ function statusLabel(t: Translate, status: string): string {
 
 export function UnmatchedItemsSection({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT();
+  const libraries = useMusicLibraryList(true);
+  const typeLabel = (u: { content_type: string; library_id?: number }) =>
+    musicItemTypeLabel(
+      itemTypeLabel(t, u.content_type),
+      u.content_type,
+      isMusicLibraryIn(libraries, u.library_id),
+    );
   const showTable = useLibrariesTableLayout();
   const [open, setOpen] = useState(false);
   const navigationVersion = useRef(0);
@@ -296,7 +305,7 @@ export function UnmatchedItemsSection({ embedded = false }: { embedded?: boolean
                       <span dir="auto">{u.library_name}</span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{itemTypeLabel(t, u.content_type)}</Badge>
+                      <Badge variant="outline">{typeLabel(u)}</Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{statusLabel(t, u.status)}</Badge>
@@ -323,7 +332,7 @@ export function UnmatchedItemsSection({ embedded = false }: { embedded?: boolean
                 </CardField>
                 <CardField label={t("web.admin.libraries.column.type")}>
                   <Badge variant="outline" className="max-w-full whitespace-normal">
-                    {itemTypeLabel(t, u.content_type)}
+                    {typeLabel(u)}
                   </Badge>
                 </CardField>
                 <CardField label={t("web.admin.libraries.column.status")}>
