@@ -15,6 +15,8 @@ export const MUSIC_LABELS = {
   artists: "Artists",
   tracks: "Tracks",
   featuring: "Featuring",
+  shuffleOn: "Shuffle on",
+  shuffleOff: "Shuffle off",
   albumCount: (count: number) => (count === 1 ? "1 album" : `${count} albums`),
 } as const;
 
