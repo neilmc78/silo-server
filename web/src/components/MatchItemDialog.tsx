@@ -26,6 +26,8 @@ import { useT } from "@/i18n";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { libraryIdsOfFiles } from "@/lib/itemLibraries";
 import { itemTypeLabel } from "@/lib/itemTypeLabels";
+import { albumFolders, musicItemTypeLabel } from "@/lib/music";
+import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@/lib/numberFormat";
 
@@ -166,6 +168,8 @@ export default function MatchItemDialog({
   // The library a search resolves to, including the one an unscoped search of
   // a single-library item lands in.
   const searchScope = libraryId ?? (itemLibraryIds.length === 1 ? itemLibraryIds[0] : undefined);
+  // A music library's albums match against its music sources.
+  const music = useIsMusicLibrary(searchScope, true);
   const [searchedScope, setSearchedScope] = useState<number>();
 
   const searchMutation = useSearchItemMatchCandidates(item.content_id);
@@ -298,7 +302,7 @@ export default function MatchItemDialog({
               </span>
             ) : null}
             <Badge variant="secondary" className="ms-2 text-[0.625rem]">
-              {itemTypeLabel(t, item.type)}
+              {musicItemTypeLabel(itemTypeLabel(t, item.type), item.type, music)}
             </Badge>
           </div>
 
@@ -312,6 +316,11 @@ export default function MatchItemDialog({
               </div>
             ) : isSeries ? (
               <FolderPathsList paths={effectiveItem.folder_paths ?? []} />
+            ) : music ? (
+              // An album is its folder, not its many track files.
+              <FolderPathsList
+                paths={albumFolders((effectiveItem.versions ?? []).map((v) => v.file_path))}
+              />
             ) : (
               <MediaLocations
                 title={t("web.item.match.localMedia")}
