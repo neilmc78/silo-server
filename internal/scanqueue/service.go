@@ -58,6 +58,14 @@ type Service struct {
 	stopOnce               sync.Once
 	runningMu              sync.Mutex
 	runningCancels         map[string]runningCancel
+	onCompleted            func(libraryID int)
+}
+
+// SetOnCompleted installs what runs after a scan completes, with the scanned
+// library's ID, such as starting the work that follows a scan instead of
+// waiting for its next scheduled run. It runs on its own goroutine.
+func (s *Service) SetOnCompleted(fn func(libraryID int)) {
+	s.onCompleted = fn
 }
 
 type runningCancel struct {
@@ -776,6 +784,9 @@ func (s *Service) completeRun(claimed *models.ScanRun, result *libraryingest.Res
 	s.publishFollowUp(run, followUp)
 	if run == nil {
 		return scanRunUnknown
+	}
+	if s.onCompleted != nil && run.Status == StatusCompleted {
+		go s.onCompleted(run.MediaFolderID)
 	}
 	return run.Status
 }
