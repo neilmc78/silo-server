@@ -12,20 +12,25 @@ import {
 } from "@/hooks/queries/useRequests";
 import { albumCoverURL, formatRequestReason, requestDisplayState } from "@/lib/mediaRequests";
 import type { MediaRequestStatus, RequestUserState } from "@/api/types";
-import { MUSIC_LABELS } from "@/lib/music";
+import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
+import { useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
 import { cn } from "@/lib/utils";
 
 const ALBUM_LIMIT = 18;
 
 /**
  * Albums the music metadata sources find for a search, to request from the
- * download server that takes music (Lidarr). Shown in the audio search scope
- * while the server reports music_requests.
+ * download server that takes music (Lidarr). Shown in the audio and All search
+ * scopes while the viewer has a music library or the server takes albums.
  */
 export function AlbumRequestSection({ query }: { query: string }) {
   const { discoveryEnabled } = useCanRequest();
   const status = useRequestFeatureStatus();
-  const enabled = discoveryEnabled && Boolean(status.data?.music_requests);
+  const libraries = useMusicLibraryList(true);
+  const hasMusicLibrary = (libraries ?? []).some((library) => isMusicLibraryType(library.type));
+  // Albums are found whenever there is music to add to; the server marks them
+  // requestable only while a download server takes albums.
+  const enabled = discoveryEnabled && (hasMusicLibrary || Boolean(status.data?.music_requests));
   const search = useRequestAlbumSearch(query, { enabled });
   if (!enabled) return null;
   if (search.isError) {
@@ -123,7 +128,9 @@ function AlbumCard({ album }: { album: RequestAlbum }) {
   } else if (!state && album.request.reason) {
     action = (
       <p className="text-muted-foreground text-[0.75rem]">
-        {formatRequestReason(album.request.reason)}
+        {album.request.reason === "no_music_server"
+          ? MUSIC_LABELS.noMusicServer
+          : formatRequestReason(album.request.reason)}
       </p>
     );
   }
