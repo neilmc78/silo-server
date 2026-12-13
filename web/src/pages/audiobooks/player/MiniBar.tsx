@@ -234,7 +234,8 @@ export function MiniBar({
           )}
           {music && <ShuffleButton on={playback.shuffle} onChange={playback.setShuffle} />}
           <SpeedControl value={playback.rate} onChange={playback.setRate} />
-          <PlayerSettingsMenu prefs={prefs} />
+          {/* Skip lengths and smart rewind are audiobook settings: music skips by track. */}
+          {!music && <PlayerSettingsMenu prefs={prefs} />}
           {onClose && (
             <button
               type="button"
