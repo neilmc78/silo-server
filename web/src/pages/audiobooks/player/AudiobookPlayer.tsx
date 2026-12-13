@@ -68,7 +68,7 @@ export default function AudiobookPlayer({
     files,
     initialPositionSeconds,
     autoPlay,
-    smartRewindEnabled: prefs.smartRewind,
+    smartRewindEnabled: prefs.smartRewind && !music,
     onStopRequested: onClose,
     music,
     shuffle,
