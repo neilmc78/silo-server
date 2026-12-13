@@ -12,6 +12,7 @@ import { Pin, PinOff } from "lucide-react";
 import { useUICustomization } from "@/hooks/useUICustomization";
 import { useEpisodeSpoilerPrefs } from "@/hooks/useEpisodeSpoilerPrefs";
 import { useSectionTitle } from "@/lib/sectionTitle";
+import { musicSectionTitle } from "@/lib/music";
 import { useT } from "@/i18n";
 import {
   carouselCardWidthClasses,
@@ -30,6 +31,8 @@ interface SectionRowProps {
    * title can name this fetch's anchor, genre or subject, which goes stale.
    */
   pinLabel?: string;
+  /** The row is on a music library page: audiobook titles read as albums. */
+  music?: boolean;
   /**
    * The row is on screen at first paint (the first Home row): its visible
    * cards load their artwork eagerly at high fetch priority.
@@ -93,13 +96,14 @@ export default memo(function SectionRow({
   section,
   libraryId,
   pinLabel,
+  music = false,
   priority = false,
   onNearEnd,
 }: SectionRowProps) {
   const sectionTitle = useSectionTitle();
   // The catalog page heads itself with the link's title, so it gets the shown
   // (translated) title. A pin stores its label, so it gets `pinLabel`.
-  const shownTitle = sectionTitle(section);
+  const shownTitle = music ? musicSectionTitle(sectionTitle(section)) : sectionTitle(section);
   const browseHref = useMemo(
     () =>
       libraryId
