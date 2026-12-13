@@ -1,5 +1,6 @@
 import type { PersonalizedSorts } from "@/lib/querySortOptions";
 import type { Ref } from "react";
+import type { AudioOption } from "@/lib/audioScope";
 import { Loader2, SlidersHorizontal } from "lucide-react";
 
 import type { GuidedFormState } from "@/components/collections/CollectionGuidedRulesEditor";
@@ -24,8 +25,13 @@ import {
 } from "@/lib/querySortOptions";
 
 interface CatalogFilterBarProps {
-  /** The audio type's label when it holds music; the Audiobooks label otherwise. */
-  audioScopeLabel?: string | null;
+  /**
+   * Entries that replace Audiobooks for a viewer with music libraries, the
+   * one picked, and what picking one does (lib/audioScope).
+   */
+  audioOptions?: AudioOption[] | null;
+  audioValue?: string;
+  onAudioOptionChange?: (option: AudioOption) => void;
   state: GuidedFormState;
   onUpdate: (patch: Partial<GuidedFormState>) => void;
   activeFilterCount: number;
@@ -67,7 +73,9 @@ export default function CatalogFilterBar({
   resultCountLoading = false,
   sourceOrderLabel,
   allowEpisodeMediaScope = true,
-  audioScopeLabel,
+  audioOptions,
+  audioValue,
+  onAudioOptionChange,
 }: CatalogFilterBarProps) {
   const t = useT();
   const shownRatingSources = useShownRatingSources();
@@ -79,6 +87,13 @@ export default function CatalogFilterBar({
   const mediaScopeOptions = allowEpisodeMediaScope
     ? CATALOG_MEDIA_SCOPE_OPTIONS
     : CATALOG_MEDIA_SCOPE_OPTIONS.filter((option) => option.value !== "episode");
+  type ScopeOption = (typeof CATALOG_MEDIA_SCOPE_OPTIONS)[number] | AudioOption;
+  const shownMediaScopeOptions: ScopeOption[] =
+    audioOptions && onAudioOptionChange
+      ? mediaScopeOptions.flatMap((option): ScopeOption[] =>
+          option.value === "audiobook" ? audioOptions : [option],
+        )
+      : [...mediaScopeOptions];
   const usesSourceOrder = Boolean(
     sourceOrderLabel && state.sortField === CATALOG_SOURCE_ORDER_SORT_FIELD,
   );
@@ -97,8 +112,17 @@ export default function CatalogFilterBar({
     <div data-nav-group="toolbar" className="flex flex-wrap items-center gap-3">
       {showMediaScopeSelector ? (
         <Select
-          value={state.mediaScope}
+          value={
+            audioOptions && audioValue && state.mediaScope === "audiobook"
+              ? audioValue
+              : state.mediaScope
+          }
           onValueChange={(v) => {
+            const audio = audioOptions?.find((option) => option.value === v);
+            if (audio && onAudioOptionChange) {
+              onAudioOptionChange(audio);
+              return;
+            }
             if (usesSourceOrder) {
               onUpdate({ mediaScope: v as GuidedFormState["mediaScope"] });
               return;
@@ -121,11 +145,9 @@ export default function CatalogFilterBar({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {mediaScopeOptions.map((option) => (
+            {shownMediaScopeOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.value === "audiobook" && audioScopeLabel
-                  ? audioScopeLabel
-                  : t(option.label)}
+                {"kind" in option ? option.label : t(option.label)}
               </SelectItem>
             ))}
           </SelectContent>
