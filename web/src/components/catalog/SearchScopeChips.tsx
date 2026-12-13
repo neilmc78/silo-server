@@ -1,8 +1,6 @@
 import { useT, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
-import { useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
-import { isAudiobookLibraryType } from "@/pages/libraryPageSearchParams";
+import { useAudioScopeLabel } from "@/hooks/useIsMusicLibrary";
 import type { SearchMediaScope } from "@/hooks/useSearchMediaScope";
 
 const SCOPE_OPTIONS: Array<{ value: SearchMediaScope; label: MessageKey }> = [
@@ -57,17 +55,4 @@ export default function SearchScopeChips({ activeScope, onScopeChange }: SearchS
       })}
     </div>
   );
-}
-
-/**
- * The audio scope covers audiobook and music libraries alike. It reads Music
- * when every audio library the viewer can open is music, and names both when
- * there are some of each; otherwise the translated Audiobooks label stays.
- */
-function useAudioScopeLabel(): string | null {
-  const libraries = useMusicLibraryList(true);
-  const audio = (libraries ?? []).filter((library) => isAudiobookLibraryType(library.type));
-  const music = audio.filter((library) => isMusicLibraryType(library.type)).length;
-  if (music === 0) return null;
-  return music === audio.length ? MUSIC_LABELS.music : MUSIC_LABELS.audiobooksAndMusic;
 }
