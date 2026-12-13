@@ -24,6 +24,8 @@ import {
 } from "@/lib/querySortOptions";
 
 interface CatalogFilterBarProps {
+  /** The audio type's label when it holds music; the Audiobooks label otherwise. */
+  audioScopeLabel?: string | null;
   state: GuidedFormState;
   onUpdate: (patch: Partial<GuidedFormState>) => void;
   activeFilterCount: number;
@@ -76,6 +78,7 @@ export default function CatalogFilterBar({
   sourceOrderLabel,
   collectionDefaultSort,
   allowEpisodeMediaScope = true,
+  audioScopeLabel,
 }: CatalogFilterBarProps) {
   const t = useT();
   const shownRatingSources = useShownRatingSources();
@@ -136,7 +139,9 @@ export default function CatalogFilterBar({
           <SelectContent>
             {mediaScopeOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {t(option.label)}
+                {option.value === "audiobook" && audioScopeLabel
+                  ? audioScopeLabel
+                  : t(option.label)}
               </SelectItem>
             ))}
           </SelectContent>
