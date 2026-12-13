@@ -1,6 +1,8 @@
 import { buildLibraryCollectionCatalogHref } from "./catalogSearchParams";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSectionTitle } from "@/lib/sectionTitle";
+import { musicSectionTitle } from "@/lib/music";
+import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { LayoutDashboard } from "lucide-react";
@@ -68,7 +70,10 @@ export default function LibraryRecommended({
     // state is shown as it is, rather than starting a second deadline here.
   } = useLibraryLayout(libraryId, { retryOnMount: false });
   const { data: sectionRefreshSignal = 0 } = useSectionRefreshSignal();
-  const sectionTitle = useSectionTitle();
+  const shownSectionTitle = useSectionTitle();
+  const music = useIsMusicLibrary(libraryId);
+  const sectionTitle = (section: Parameters<typeof shownSectionTitle>[0]) =>
+    music ? musicSectionTitle(shownSectionTitle(section)) : shownSectionTitle(section);
   const [loadedSections, setLoadedSections] = useState<Map<string, ResolvedSection>>(new Map());
   const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
   const [inFlightIds, setInFlightIds] = useState<Set<string>>(new Set());
@@ -308,6 +313,7 @@ export default function LibraryRecommended({
               section={slot.section}
               libraryId={libraryId}
               pinLabel={slot.layout.title}
+              music={music}
             />
           );
         }
