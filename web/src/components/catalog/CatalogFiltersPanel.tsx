@@ -1,5 +1,6 @@
 import type { PersonalizedSorts } from "@/lib/querySortOptions";
 import { useMemo, useRef, useState, type RefObject } from "react";
+import type { AudioOption } from "@/lib/audioScope";
 
 import {
   createEmptyQueryDefinition,
@@ -49,8 +50,10 @@ export interface CatalogFiltersPanelProps {
    */
   relevanceSort?: boolean;
   collectionDefaultSort?: CollectionDefaultSort;
-  /** The audio type's label when it holds music (see useAudioScopeLabel). */
-  audioScopeLabel?: string | null;
+  /** Music and Audiobooks entries for the type picker (lib/audioScope). */
+  audioOptions?: AudioOption[] | null;
+  audioValue?: string;
+  onAudioOptionChange?: (option: AudioOption) => void;
 }
 
 export default function CatalogFiltersPanel({
@@ -67,7 +70,9 @@ export default function CatalogFiltersPanel({
   libraryType,
   relevanceSort = false,
   collectionDefaultSort,
-  audioScopeLabel,
+  audioOptions,
+  audioValue,
+  onAudioOptionChange,
 }: CatalogFiltersPanelProps) {
   const t = useT();
   // Badge labels come from a plain helper; recompute them on a language change.
@@ -216,7 +221,9 @@ export default function CatalogFiltersPanel({
         }
         collectionDefaultSort={collectionDefaultSort}
         allowEpisodeMediaScope={!isCollectionSource}
-        audioScopeLabel={audioScopeLabel}
+        audioOptions={audioOptions}
+        audioValue={audioValue}
+        onAudioOptionChange={onAudioOptionChange}
       />
 
       <ActiveFilterBadges badges={badges} onClear={updateGuided} />
