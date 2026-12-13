@@ -16,7 +16,7 @@ import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
 import { useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
 import { cn } from "@/lib/utils";
 
-const ALBUM_LIMIT = 18;
+const ALBUM_LIMIT = 36;
 
 /**
  * Albums the music metadata sources find for a search, to request from the
@@ -41,7 +41,10 @@ export function AlbumRequestSection({ query }: { query: string }) {
       </section>
     );
   }
-  const albums = (search.data ?? []).slice(0, ALBUM_LIMIT);
+  // Albums the library already has show among the library results instead.
+  const albums = (search.data ?? [])
+    .filter((album) => album.availability !== "available")
+    .slice(0, ALBUM_LIMIT);
   if (albums.length === 0) return null;
   return (
     <section aria-label={MUSIC_LABELS.albumsToRequest} className="space-y-3">
