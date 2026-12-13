@@ -10,6 +10,9 @@ const (
 	MediaTypeMovie  MediaType = "movie"
 	MediaTypeSeries MediaType = "series"
 	MediaTypeAll    MediaType = "all"
+	// MediaTypeMusic is an album, named by its MusicBrainz release group
+	// (Request.MBID) rather than a TMDB ID. See MusicRequestKey.
+	MediaTypeMusic MediaType = "music"
 )
 
 // Source is what created a request.
@@ -224,6 +227,9 @@ type FeatureStatus struct {
 	// MissingSeasonsRequestable reports whether a series already in the
 	// library can be requested for its missing seasons (v2 only).
 	MissingSeasonsRequestable bool `json:"-"`
+	// MusicRequestable reports that an enabled download server takes albums,
+	// so albums can be requested (v2 only).
+	MusicRequestable bool `json:"-"`
 	// WatchlistRequests reports that adding a title that is not in the
 	// library to the viewer's watchlist also requests it: the server and
 	// profile settings are on. The caller adds the account's permission
@@ -258,25 +264,27 @@ type EffectivePolicy struct {
 }
 
 type Request struct {
-	GrantedAppKeyID      string    `json:"-"`
-	GrantedAppName       string    `json:"-"`
-	ID                   string    `json:"id"`
-	Provider             string    `json:"provider"`
-	MediaType            MediaType `json:"media_type"`
-	TMDBID               int       `json:"tmdb_id"`
-	TVDBID               *int      `json:"tvdb_id,omitempty"`
-	IMDbID               string    `json:"imdb_id,omitempty"`
-	Title                string    `json:"title"`
-	Year                 *int      `json:"year,omitempty"`
-	Overview             string    `json:"overview,omitempty"`
-	PosterPath           string    `json:"poster_path,omitempty"`
-	BackdropPath         string    `json:"backdrop_path,omitempty"`
-	Status               Status    `json:"status"`
-	Outcome              Outcome   `json:"outcome"`
-	RequestedByUserID    int       `json:"requested_by_user_id,omitempty"`
-	RequestedByProfileID string    `json:"requested_by_profile_id,omitempty"`
-	RequesterEmail       string    `json:"-"`
-	RequesterUsername    string    `json:"-"`
+	GrantedAppKeyID string    `json:"-"`
+	GrantedAppName  string    `json:"-"`
+	ID              string    `json:"id"`
+	Provider        string    `json:"provider"`
+	MediaType       MediaType `json:"media_type"`
+	TMDBID          int       `json:"tmdb_id"`
+	TVDBID          *int      `json:"tvdb_id,omitempty"`
+	IMDbID          string    `json:"imdb_id,omitempty"`
+	// MBID is a music request's MusicBrainz release group; empty otherwise.
+	MBID                 string  `json:"mbid,omitempty"`
+	Title                string  `json:"title"`
+	Year                 *int    `json:"year,omitempty"`
+	Overview             string  `json:"overview,omitempty"`
+	PosterPath           string  `json:"poster_path,omitempty"`
+	BackdropPath         string  `json:"backdrop_path,omitempty"`
+	Status               Status  `json:"status"`
+	Outcome              Outcome `json:"outcome"`
+	RequestedByUserID    int     `json:"requested_by_user_id,omitempty"`
+	RequestedByProfileID string  `json:"requested_by_profile_id,omitempty"`
+	RequesterEmail       string  `json:"-"`
+	RequesterUsername    string  `json:"-"`
 	// OutcomeReason is why the request was declined or withdrawn, when a
 	// reason was given. v2 only; the frozen v1 shape does not carry it.
 	OutcomeReason string `json:"-"`
@@ -520,15 +528,18 @@ type MediaDetail struct {
 }
 
 type CreateRequestInput struct {
-	MediaType    MediaType `json:"media_type"`
-	TMDBID       int       `json:"tmdb_id"`
-	TVDBID       *int      `json:"tvdb_id,omitempty"`
-	IMDbID       string    `json:"imdb_id,omitempty"`
-	Title        string    `json:"title"`
-	Year         *int      `json:"year,omitempty"`
-	Overview     string    `json:"overview,omitempty"`
-	PosterPath   string    `json:"poster_path,omitempty"`
-	BackdropPath string    `json:"backdrop_path,omitempty"`
+	MediaType MediaType `json:"media_type"`
+	TMDBID    int       `json:"tmdb_id"`
+	TVDBID    *int      `json:"tvdb_id,omitempty"`
+	IMDbID    string    `json:"imdb_id,omitempty"`
+	// MBID names a music request's MusicBrainz release group. TMDBID is then
+	// derived from it (MusicRequestKey) and need not be sent.
+	MBID         string `json:"mbid,omitempty"`
+	Title        string `json:"title"`
+	Year         *int   `json:"year,omitempty"`
+	Overview     string `json:"overview,omitempty"`
+	PosterPath   string `json:"poster_path,omitempty"`
+	BackdropPath string `json:"backdrop_path,omitempty"`
 	// Seasons are the season numbers a series request asks for; none means
 	// every aired season still missing. v2 only; the frozen v1 body does not
 	// carry it.
