@@ -664,6 +664,12 @@ func (p *MeilisearchSearchProvider) shouldUseSemanticSearch(req CatalogSearchReq
 	if includesEpisodes && len(req.ItemTypes) > 0 && len(mediaTypes) == 0 {
 		return false
 	}
+	// Albums and audiobooks searched on their own get keyword hits only: an
+	// album's embedding rests on little more than its title, so the meaning
+	// half filled a search that matched nothing with unrelated albums.
+	if len(req.ItemTypes) == 1 && req.ItemTypes[0] == "audiobook" {
+		return false
+	}
 	return len(catalogSearchQueryTerms(req.Query)) >= meilisearchShortHybridMinTerms
 }
 
