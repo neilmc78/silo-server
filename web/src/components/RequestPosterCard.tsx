@@ -6,6 +6,8 @@ import {
   formatMediaType,
   formatSeasonList,
   formatSeasonProgress,
+  mediaRequestHref,
+  mediaRequestPosterURL,
   requestDetailHref,
   requestDisplayState,
   tmdbImageURL,
@@ -177,7 +179,8 @@ function MineCard({ request, fluid, onCancel, isCancelling }: Omit<MineProps, "v
       mediaType={request.media_type}
       year={request.year}
       posterPath={request.poster_path}
-      href={requestDetailHref(request.media_type, request.tmdb_id)}
+      posterURL={mediaRequestPosterURL(request)}
+      href={mediaRequestHref(request)}
       fluid={fluid}
       dim={isClosed}
       badge={
@@ -239,6 +242,7 @@ function ExternalTitleCard({
   mediaType,
   year,
   posterPath,
+  posterURL,
   href,
   fluid,
   dim,
@@ -251,6 +255,8 @@ function ExternalTitleCard({
   mediaType: RequestMediaType;
   year?: number;
   posterPath?: string;
+  /** Overrides the TMDB poster, such as an album cover. */
+  posterURL?: string | null;
   href: string;
   fluid?: boolean;
   dim?: boolean;
@@ -281,7 +287,7 @@ function ExternalTitleCard({
           className="block overflow-hidden rounded-xl"
         >
           <MediaCardArtwork
-            src={tmdbImageURL(posterPath)}
+            src={posterURL !== undefined ? posterURL : tmdbImageURL(posterPath)}
             alt={title}
             mediaType={mediaType}
             lazy
