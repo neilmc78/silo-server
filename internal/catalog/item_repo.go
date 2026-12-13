@@ -3419,6 +3419,10 @@ type ExternalIDLookupCandidate struct {
 	TMDBID string
 	TVDBID string
 	IMDbID string
+	// MusicBrainzID, when set, names an album by its release group: the
+	// candidate matches on that alone, and TMDBID is only the key its match
+	// is returned under.
+	MusicBrainzID string
 }
 
 type ExternalIDMatchRow struct {
@@ -3537,6 +3541,10 @@ func (r *ItemRepository) LookupExternalIDs(
 	}
 
 	for i, candidate := range candidates {
+		if candidate.MusicBrainzID != "" {
+			appendID(candidate, "musicbrainz", candidate.MusicBrainzID, i)
+			continue
+		}
 		appendID(candidate, "tmdb", candidate.TMDBID, i)
 		appendID(candidate, "tvdb", candidate.TVDBID, i)
 		appendID(candidate, "imdb", candidate.IMDbID, i)
@@ -3568,7 +3576,7 @@ func (r *ItemRepository) LookupExternalIDs(
 		// the item is not another title by the type's anchor precedence: an
 		// item holding a different TMDB ID is another movie, while a series
 		// sharing the TVDB ID is the same show whatever its TMDB ID.
-		if row.MatchedProvider != contentid.ProviderTMDB {
+		if row.MatchedProvider != contentid.ProviderTMDB && candidates[ord].MusicBrainzID == "" {
 			candidate := candidates[ord]
 			requested := map[string]string{
 				contentid.ProviderTMDB: candidate.TMDBID,

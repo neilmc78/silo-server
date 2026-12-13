@@ -656,6 +656,7 @@ export const v2Operations = {
   "GET /api/v2/recommendations/taste-seed/items": "listTasteSeedItems",
   "GET /api/v2/recommendations/watch-tonight": "getWatchTonight",
   "GET /api/v2/recommendations/watch-tonight/cards": "listWatchTonightCards",
+  "GET /api/v2/requests/albums": "searchRequestAlbums",
   "GET /api/v2/requests/detail/{media_type}/{tmdb_id}": "getRequestMediaDetail",
   "GET /api/v2/requests/discover": "listDiscoverSections",
   "GET /api/v2/requests/discover/browse/genre/{slug}": "browseDiscoverGenre",
