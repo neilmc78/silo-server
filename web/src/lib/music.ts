@@ -22,6 +22,11 @@ export const MUSIC_LABELS = {
   shuffleOn: "Shuffle on",
   shuffleOff: "Shuffle off",
   albumCount: (count: number) => (count === 1 ? "1 album" : `${count} albums`),
+  albumsToRequest: "Albums to request",
+  albumSearchFailed: "Couldn't search for albums.",
+  request: "Request",
+  requesting: "Requesting…",
+  inLibrary: "In library",
 } as const;
 
 /**
