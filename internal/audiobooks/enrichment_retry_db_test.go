@@ -286,11 +286,12 @@ func TestAudiobookEnrichmentSweepRateLimitDB(t *testing.T) {
 	t.Cleanup(pool.Close)
 
 	addItem := newSweepTestLibrary(t, ctx, pool)
-	// Oldest first, so they lead the batch in this order.
+	// Never-tried books lead the batch newest first, so throttled goes
+	// before deferred.
 	base := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
 	failed := addItem(base)
-	throttled := addItem(base.Add(time.Minute))
-	deferred := addItem(base.Add(2 * time.Minute))
+	deferred := addItem(base.Add(time.Minute))
+	throttled := addItem(base.Add(2 * time.Minute))
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO audiobook_enrichment_state (content_id, attempts, failures, outcome, last_error_class, completed_at)
 		VALUES ($1, 10, 10, 'failed', 'transient', now())
