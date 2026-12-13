@@ -13,6 +13,8 @@ type PresenceCandidate struct {
 	TMDBID int
 	TVDBID *int
 	IMDbID string
+	// MBID names a music request's album; TMDBID is then its key.
+	MBID string
 }
 
 type PresenceMatch struct {
@@ -100,6 +102,12 @@ func (p *CatalogPresence) Lookup(ctx context.Context, mediaType MediaType, candi
 			TMDBID: strconv.Itoa(candidate.TMDBID),
 			IMDbID: strings.TrimSpace(candidate.IMDbID),
 		}
+		if mediaType == MediaTypeMusic {
+			if candidate.MBID == "" {
+				continue
+			}
+			row = catalog.ExternalIDLookupCandidate{TMDBID: row.TMDBID, MusicBrainzID: candidate.MBID}
+		}
 		if candidate.TVDBID != nil && *candidate.TVDBID > 0 {
 			row.TVDBID = strconv.Itoa(*candidate.TVDBID)
 		}
@@ -109,7 +117,12 @@ func (p *CatalogPresence) Lookup(ctx context.Context, mediaType MediaType, candi
 		return out, nil
 	}
 
-	rows, err := p.items.LookupExternalIDs(ctx, string(mediaType), lookupCandidates)
+	// Albums are catalogued on the audiobook pipeline (librarykind).
+	itemType := string(mediaType)
+	if mediaType == MediaTypeMusic {
+		itemType = "audiobook"
+	}
+	rows, err := p.items.LookupExternalIDs(ctx, itemType, lookupCandidates)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +136,7 @@ func (p *CatalogPresence) Lookup(ctx context.Context, mediaType MediaType, candi
 			ContentID:       row.MediaID,
 			MatchedProvider: row.MatchedProvider,
 		}
-		if row.MatchedProvider != "tmdb" && p.tmdbBackfill != nil && presenceBackfillAllowed(ctx) {
+		if mediaType != MediaTypeMusic && row.MatchedProvider != "tmdb" && p.tmdbBackfill != nil && presenceBackfillAllowed(ctx) {
 			if err := p.tmdbBackfill.AttachTMDBID(ctx, row.MediaID, string(mediaType), id); err != nil {
 				slog.WarnContext(ctx, "requests: failed to backfill tmdb id from presence lookup", "component", "requests",
 					"content_id", row.MediaID,
