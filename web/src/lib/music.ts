@@ -28,6 +28,7 @@ export const MUSIC_LABELS = {
   request: "Request",
   requesting: "Requesting…",
   inLibrary: "In library",
+  noMusicServer: "Album requests aren't set up",
 } as const;
 
 /**
