@@ -429,7 +429,9 @@ func (e *Enricher) claimBatch(ctx context.Context) ([]enrichmentItemRow, error) 
 			            OR s.outcome = 'failed'
 			        )
 			  )
-			ORDER BY mi.created_at ASC, mi.content_id ASC
+			-- Books never tried go first, newest first, so a fresh download
+			-- is matched before older books whose retry came due.
+			ORDER BY (mi.last_refreshed IS NULL) DESC, mi.created_at DESC, mi.content_id ASC
 			FOR UPDATE OF mi SKIP LOCKED
 			LIMIT $1
 		), claimed AS (
@@ -459,7 +461,7 @@ func (e *Enricher) claimBatch(ctx context.Context) ([]enrichmentItemRow, error) 
 		SELECT mi.content_id, c.claim_token, `+enrichmentItemColumns+`
 		FROM claimed c
 		JOIN media_items mi ON mi.content_id = c.content_id
-		ORDER BY mi.created_at ASC, mi.content_id ASC
+		ORDER BY (mi.last_refreshed IS NULL) DESC, mi.created_at DESC, mi.content_id ASC
 	`, e.batchSize, defaultEnrichClaimLease.Seconds(), audiobookNoMatchRetryLimit)
 	if err != nil {
 		return nil, fmt.Errorf("querying unenriched audiobooks: %w", err)
