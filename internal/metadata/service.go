@@ -12792,7 +12792,13 @@ func (s *MetadataService) SearchMusicAlbums(ctx context.Context, query string) (
 		if !ok {
 			continue
 		}
-		results, err := sp.Search(ctx, SearchQuery{ContentType: "audiobook", Title: query})
+		// discover=albums asks a music provider for albums to request (an
+		// artist's albums too) rather than a match for a library album.
+		results, err := sp.Search(ctx, SearchQuery{
+			ContentType: "audiobook",
+			Title:       query,
+			ProviderIDs: map[string]string{"discover": "albums"},
+		})
 		if err != nil {
 			searchErrs = append(searchErrs, err)
 			continue
