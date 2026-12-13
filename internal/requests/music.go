@@ -179,6 +179,12 @@ func (s *Service) SearchAlbums(ctx context.Context, viewer Viewer, query string)
 	if err != nil {
 		return nil, err
 	}
+	// Albums are found without a download server, so people can see what
+	// exists; only a server that takes albums makes them requestable.
+	serverTakesAlbums, err := s.musicRequestable(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, album := range albums {
 		key := MusicRequestKey(album.MBID)
 		match := present[key]
@@ -194,10 +200,23 @@ func (s *Service) SearchAlbums(ctx context.Context, viewer Viewer, query string)
 			ImageURL:         album.ImageURL,
 			Availability:     availabilityValue(match.Available),
 			LibraryContentID: match.ContentID,
-			Request:          requestStateFor(viewer, policy, match.Available, activeRequest),
+			Request:          albumRequestState(requestStateFor(viewer, policy, match.Available, activeRequest), serverTakesAlbums),
 		})
 	}
 	return out, nil
+}
+
+// ReasonNoMusicServer marks an album that cannot be requested because no
+// enabled download server takes albums.
+const ReasonNoMusicServer = "no_music_server"
+
+// albumRequestState withholds a request when no download server takes albums.
+func albumRequestState(state RequestState, serverTakesAlbums bool) RequestState {
+	if !serverTakesAlbums && state.Requestable {
+		state.Requestable = false
+		state.Reason = ReasonNoMusicServer
+	}
+	return state
 }
 
 // normalizeListMediaType accepts the media types a request list can filter
