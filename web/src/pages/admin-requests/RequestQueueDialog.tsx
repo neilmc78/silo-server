@@ -37,7 +37,7 @@ import { formatDateTime } from "@/lib/datetime";
 import {
   formatMediaType,
   formatSeasonList,
-  requestDetailHref,
+  mediaRequestHref,
   tmdbImageURL,
 } from "@/lib/mediaRequests";
 import { RoutePreviewResult } from "@/pages/admin-settings/RequestRoutePreview";
@@ -123,10 +123,7 @@ function RequestDetail({
             <RequestPoster request={request} size="w185" className="relative w-20 shadow-md" />
             <div className="min-w-0 space-y-1 pe-6">
               <DialogTitle className="text-lg leading-tight text-balance">
-                <Link
-                  to={requestDetailHref(request.media_type, request.tmdb_id)}
-                  className="hover:underline"
-                >
+                <Link to={mediaRequestHref(request)} className="hover:underline">
                   {request.title}
                 </Link>
               </DialogTitle>
@@ -243,7 +240,7 @@ function RequestDetail({
       <DialogFooter className="border-border shrink-0 flex-row flex-wrap items-center justify-between gap-2 border-t px-6 py-3 sm:justify-between">
         <RequestActionButtons request={request} handlers={handlers} />
         <Button asChild variant="ghost" size="sm">
-          <Link to={requestDetailHref(request.media_type, request.tmdb_id)}>
+          <Link to={mediaRequestHref(request)}>
             <ExternalLink aria-hidden="true" />
             {t("web.admin.requests.detail.titlePage")}
           </Link>
