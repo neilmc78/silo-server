@@ -1,5 +1,5 @@
 import { useAvailableUserLibraries } from "@/hooks/queries/libraries";
-import { isMusicLibraryType } from "@/lib/music";
+import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
 import { isAudiobookLibraryType } from "@/pages/libraryPageSearchParams";
 
 /**
@@ -32,4 +32,17 @@ export function isMusicLibraryIn(
   }
   const audio = libraries.filter((library) => isAudiobookLibraryType(library.type));
   return audio.length > 0 && audio.every((library) => isMusicLibraryType(library.type));
+}
+
+/**
+ * The audio scope covers audiobook and music libraries alike. It reads Music
+ * when every audio library the viewer can open is music, and names both when
+ * there are some of each; otherwise the translated Audiobooks label stays.
+ */
+export function useAudioScopeLabel(): string | null {
+  const libraries = useMusicLibraryList(true);
+  const audio = (libraries ?? []).filter((library) => isAudiobookLibraryType(library.type));
+  const music = audio.filter((library) => isMusicLibraryType(library.type)).length;
+  if (music === 0) return null;
+  return music === audio.length ? MUSIC_LABELS.music : MUSIC_LABELS.audiobooksAndMusic;
 }
