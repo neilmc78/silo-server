@@ -185,7 +185,7 @@ func (r *Repository) FollowTitle(ctx context.Context, target FollowTarget, viewe
 		if err := db.QueryRow(ctx, `
 		WITH open_request AS (
 			SELECT id FROM media_requests
-			WHERE media_type = $1 AND provider = 'tmdb' AND tmdb_id = $2
+			WHERE media_type = $1 AND provider = `+providerSQL("$1")+` AND tmdb_id = $2
 			  AND outcome = 'active' AND status <> 'completed'
 			LIMIT 1
 			FOR SHARE
@@ -223,8 +223,8 @@ func forgetTitleFollows(ctx context.Context, exec requestExecutor, closed *Reque
 // re-checks the moved row, still on the title and the profile, and deletes it,
 // where a delete and re-insert would leave it a row it cannot see.
 func adoptTitleFollows(ctx context.Context, exec requestExecutor, req *Request) error {
-	const failed = `SELECT id FROM media_requests
-		WHERE media_type = $1 AND provider = 'tmdb' AND tmdb_id = $2 AND outcome = 'failed'`
+	failed := `SELECT id FROM media_requests
+		WHERE media_type = $1 AND provider = ` + providerSQL("$1") + ` AND tmdb_id = $2 AND outcome = 'failed'`
 	// A profile that followed two failed requests keeps its earliest follow.
 	if _, err := exec.Exec(ctx, `
 		DELETE FROM media_request_follows f
@@ -327,7 +327,7 @@ func (r *Repository) AwaitingFulfillment(ctx context.Context, tx pgx.Tx, mediaTy
 		FROM unnest($3::int[], $4::text[]) AS p(user_id, profile_id)
 		WHERE EXISTS (
 			SELECT 1 FROM media_requests
-			WHERE media_requests.media_type = $1 AND media_requests.provider = 'tmdb'
+			WHERE media_requests.media_type = $1 AND media_requests.provider = `+providerSQL("$1")+`
 			  AND media_requests.tmdb_id = ANY($2)
 			  AND ((media_requests.outcome = 'active'
 			        AND media_requests.fulfilled_notified_at IS NULL
