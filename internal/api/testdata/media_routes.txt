@@ -1062,6 +1062,7 @@ GET /api/v2/recommendations/taste-seed/items	non-media
 GET /api/v2/recommendations/watch-tonight	non-media
 GET /api/v2/recommendations/watch-tonight/cards	non-media
 POST /api/v2/requests	non-media
+GET /api/v2/requests/albums	non-media
 GET /api/v2/requests/detail/{media_type}/{tmdb_id}	non-media
 GET /api/v2/requests/discover	non-media
 GET /api/v2/requests/discover/browse/genre/{slug}	non-media
@@ -2268,6 +2269,7 @@ GET /api/v2/recommendations/taste-seed/items	non-media
 GET /api/v2/recommendations/watch-tonight	non-media
 GET /api/v2/recommendations/watch-tonight/cards	non-media
 POST /api/v2/requests	non-media
+GET /api/v2/requests/albums	non-media
 GET /api/v2/requests/detail/{media_type}/{tmdb_id}	non-media
 GET /api/v2/requests/discover	non-media
 GET /api/v2/requests/discover/browse/genre/{slug}	non-media
