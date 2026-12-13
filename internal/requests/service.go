@@ -92,6 +92,7 @@ type Service struct {
 	profiles          userstore.UserStoreProvider
 	requesterIdentity RequesterIdentityResolver
 	tvdbResolver      TVDBIDResolver
+	albums            AlbumSearcher
 	notifier          FulfillmentNotifier
 	lifecycle         LifecycleNotifier
 	watchlistPref     WatchlistPreference
@@ -340,6 +341,11 @@ func (s *Service) filterPageByCeiling(ctx context.Context, raw *tmdb.MediaPage, 
 // so the answer is the HD-only fail-safe rather than the real policy.
 func (s *Service) allowedQualities(ctx context.Context, req Request, settings Settings) (qualities []Quality, resolved bool) {
 	out := []Quality{Quality1080p}
+	if req.MediaType == MediaTypeMusic {
+		// An album comes in one version; the router's own quality profile
+		// picks its format. It goes as the one standard tier.
+		return out, true
+	}
 	ceiling, resolved := s.requesterCeiling(ctx, req.RequestedByUserID, req.RequestedByProfileID)
 	// QualityAllowed treats an empty ceiling as "no cap" (the "Any" preset), so a
 	// requester with unlimited playback quality correctly gets 4K. A raw
@@ -784,10 +790,18 @@ func (s *Service) CreateRequest(ctx context.Context, viewer Viewer, input Create
 	if err != nil {
 		return nil, err
 	}
-	if err := s.ensureCreateAllowedByCeiling(ctx, viewer, normalized); err != nil {
-		return nil, err
+	// An album has no TMDB entry: no rating to check against a parental
+	// ceiling, and no external IDs or detail to read.
+	music := normalized.MediaType == MediaTypeMusic
+	if !music {
+		if err := s.ensureCreateAllowedByCeiling(ctx, viewer, normalized); err != nil {
+			return nil, err
+		}
 	}
-	tvdbLookupFailed := s.enrichExternalIDs(ctx, &normalized)
+	var tvdbLookupFailed bool
+	if !music {
+		tvdbLookupFailed = s.enrichExternalIDs(ctx, &normalized)
+	}
 
 	// A stale card must not restore a provider ID that an administrator removed.
 	if normalized.CatalogSeason != nil {
@@ -799,7 +813,7 @@ func (s *Service) CreateRequest(ctx context.Context, viewer Viewer, input Create
 	}
 	match := matches[normalized.TMDBID]
 	if match.Available {
-		if normalized.MediaType == MediaTypeMovie || normalized.WholeSeries {
+		if normalized.MediaType != MediaTypeSeries || normalized.WholeSeries {
 			return nil, ErrAlreadyAvailable
 		}
 		more, err := s.moreSeasonsRequestable(ctx)
@@ -822,7 +836,10 @@ func (s *Service) CreateRequest(ctx context.Context, viewer Viewer, input Create
 	// One TMDB detail read, after the cheap refusals, serves routing and the
 	// stored title: the server's copy of the title and year wins over the
 	// client's.
-	detail := s.requestDetail(ctx, normalized.MediaType, normalized.TMDBID)
+	var detail *tmdb.MediaDetail
+	if !music {
+		detail = s.requestDetail(ctx, normalized.MediaType, normalized.TMDBID)
+	}
 	if detail != nil {
 		if title := strings.TrimSpace(detail.Title); title != "" {
 			normalized.Title = title
@@ -843,7 +860,10 @@ func (s *Service) CreateRequest(ctx context.Context, viewer Viewer, input Create
 			normalized.BackdropPath = tmdbImagePathOrEmpty(detail.BackdropPath)
 		}
 	}
-	facts := s.routingFacts(ctx, detail)
+	var facts RoutingFacts
+	if !music {
+		facts = s.routingFacts(ctx, detail)
+	}
 	if normalized.MediaType == MediaTypeSeries && !normalized.WholeSeries {
 		// A series partly in the library can still be requested for the
 		// seasons it is missing.
@@ -959,7 +979,7 @@ func (s *Service) ListAdmin(ctx context.Context, viewer Viewer, filter ListFilte
 		return nil, fmt.Errorf("%w: unknown view %q", ErrInvalidInput, filter.View)
 	}
 	if filter.MediaType != "" {
-		mediaType, err := normalizeMediaType(filter.MediaType)
+		mediaType, err := normalizeListMediaType(filter.MediaType)
 		if err != nil {
 			return nil, err
 		}
@@ -1360,6 +1380,9 @@ func (s *Service) GetFeatureStatus(ctx context.Context, viewer Viewer) (FeatureS
 		if status.MissingSeasonsRequestable, err = s.moreSeasonsRequestable(ctx); err != nil {
 			return FeatureStatus{}, err
 		}
+		if status.MusicRequestable, err = s.musicRequestable(ctx); err != nil {
+			return FeatureStatus{}, err
+		}
 		// The account's own permission is left to the caller, which reads
 		// it for the request capability anyway.
 		status.WatchlistRequests = settings.WatchlistRequests && viewer.UserID != 0 && s.watchlistAutoRequest(ctx, viewer)
@@ -1637,6 +1660,10 @@ func validateInstance(in *Integration) error {
 	in.CapabilityID = strings.TrimSpace(in.CapabilityID)
 	if in.CapabilityID == "" {
 		return fmt.Errorf("%w: capability_id is required", ErrInvalidInput)
+	}
+	// A Lidarr server takes albums and nothing else.
+	if in.CapabilityID == lidarrCapability {
+		in.SupportedMediaTypes = []string{string(MediaTypeMusic)}
 	}
 	if in.InstallationID == nil {
 		return fmt.Errorf("%w: installation_id is required", ErrInvalidInput)
@@ -1970,6 +1997,7 @@ func requestPresenceCandidate(req Request) PresenceCandidate {
 	candidate := PresenceCandidate{
 		TMDBID: req.TMDBID,
 		IMDbID: strings.TrimSpace(req.IMDbID),
+		MBID:   req.MBID,
 	}
 	if req.TVDBID != nil && *req.TVDBID > 0 {
 		tvdbID := *req.TVDBID
@@ -1982,6 +2010,7 @@ func createPresenceCandidate(input CreateRequestInput) PresenceCandidate {
 	candidate := PresenceCandidate{
 		TMDBID: input.TMDBID,
 		IMDbID: strings.TrimSpace(input.IMDbID),
+		MBID:   input.MBID,
 	}
 	if input.TVDBID != nil && *input.TVDBID > 0 {
 		tvdbID := *input.TVDBID
@@ -1991,7 +2020,7 @@ func createPresenceCandidate(input CreateRequestInput) PresenceCandidate {
 }
 
 func (s *Service) hydratePresenceCandidate(ctx context.Context, mediaType MediaType, candidate PresenceCandidate) PresenceCandidate {
-	if candidate.TMDBID <= 0 {
+	if candidate.TMDBID <= 0 || mediaType == MediaTypeMusic {
 		return candidate
 	}
 	client, ok := s.tmdb.(TMDBExternalIDClient)
@@ -2187,7 +2216,9 @@ func explainSubmissionFailure(req Request, msg string) string {
 // integrationSupportsMediaType reports whether a router connection serves the
 // given media type. An empty SupportedMediaTypes is treated as "supports all".
 func integrationSupportsMediaType(in Integration, mediaType MediaType) bool {
-	if len(in.SupportedMediaTypes) == 0 {
+	// A server takes albums only when it says so: one saved before music
+	// requests existed, with no list, must not be handed them.
+	if len(in.SupportedMediaTypes) == 0 && mediaType != MediaTypeMusic {
 		return true
 	}
 	for _, mt := range in.SupportedMediaTypes {
@@ -3511,11 +3542,15 @@ func validateViewer(viewer Viewer) error {
 }
 
 func normalizeCreateInput(input CreateRequestInput) (CreateRequestInput, error) {
+	if MediaType(strings.ToLower(strings.TrimSpace(string(input.MediaType)))) == MediaTypeMusic {
+		return normalizeMusicInput(input)
+	}
 	mediaType, err := normalizeMediaType(input.MediaType)
 	if err != nil {
 		return CreateRequestInput{}, err
 	}
 	input.MediaType = mediaType
+	input.MBID = ""
 	input.Title = strings.TrimSpace(input.Title)
 	input.IMDbID = strings.TrimSpace(input.IMDbID)
 	input.Overview = strings.TrimSpace(input.Overview)
