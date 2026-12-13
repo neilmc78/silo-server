@@ -91,6 +91,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/keptsub"
 	"github.com/Silo-Server/silo-server/internal/lantls"
 	"github.com/Silo-Server/silo-server/internal/libraryingest"
+	"github.com/Silo-Server/silo-server/internal/librarykind"
 	"github.com/Silo-Server/silo-server/internal/librarymonitor"
 	"github.com/Silo-Server/silo-server/internal/literaryworks"
 	"github.com/Silo-Server/silo-server/internal/logfilter"
@@ -4036,7 +4037,19 @@ func main() {
 		taskMgr.Register(tasks.NewReconcileWatchHistoryTask(historyReconciler))
 		taskMgr.Register(tasks.NewSyncPodcastFeedsTask(podcastfeed.New(), podcastfeed.NewDBStore(deps.DB)))
 		if audiobookEnricher != nil {
-			taskMgr.Register(tasks.NewSyncAudiobookMetadataTask(audiobookEnricher))
+			audiobookMetadataTask := tasks.NewSyncAudiobookMetadataTask(audiobookEnricher)
+			taskMgr.Register(audiobookMetadataTask)
+			if libraryScanQueue != nil {
+				// A scan of an audiobook or music library matches what it
+				// added right away rather than at the next five-minute run.
+				libraryScanQueue.SetOnCompleted(func(libraryID int) {
+					folder, err := deps.FolderRepo.GetByID(appCtx, libraryID)
+					if err != nil || folder == nil || !librarykind.IsAudiobook(folder.Type) {
+						return
+					}
+					_ = taskMgr.RunTask(appCtx, audiobookMetadataTask.Key())
+				})
+			}
 		}
 		if ebookEnricher != nil {
 			taskMgr.Register(tasks.NewSyncEbookMetadataTask(ebookEnricher))
