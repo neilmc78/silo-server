@@ -9,6 +9,7 @@ import { CatalogPageNotice } from "@/components/RefreshFailedNotice";
 import MediaCarousel from "@/components/MediaCarousel";
 import RequestPosterCard from "@/components/RequestPosterCard";
 import { RequestToAddSection } from "@/components/RequestToAddSection";
+import { AlbumRequestSection } from "@/components/AlbumRequestSection";
 import SearchBar from "@/components/SearchBar";
 import BoxSetSearchResults from "@/components/boxsets/BoxSetSearchResults";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
@@ -465,6 +466,7 @@ export default function SearchResults({
         {boxSets.length > 0 ? <BoxSetSearchResults boxSets={boxSets} /> : null}
         {firstRows}
         {requestRow}
+        {mediaScope === "audiobook" ? <AlbumRequestSection query={tmdbQ} /> : null}
         {byRelevance ? peopleSection : null}
         {moreRows}
         {byRelevance ? null : peopleSection}
