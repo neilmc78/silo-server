@@ -193,3 +193,10 @@ export function browseDiscoverV2(args: {
     results: rest.results.map(mediaResultFromV2),
   }));
 }
+
+export type RequestAlbum = Schemas["RequestAlbum"];
+
+/** Albums the server's music metadata sources find, to request. */
+export function searchRequestAlbumsV2(q: string, signal?: AbortSignal): Promise<RequestAlbum[]> {
+  return v2("GET /api/v2/requests/albums", { query: { q }, signal }).then((r) => r.albums);
+}
