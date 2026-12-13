@@ -1161,6 +1161,7 @@
 # Request cleanup, prepared downloads and user-store transactions.
 ./internal/requests TestReplaceFailedIsScopedToRequesterDatabase
 ./internal/requests TestCatalogSeasonChangedDuringCreateDatabase
+./internal/requests TestMusicRequestKeyDatabase
 ./internal/requests TestDeleteFailedRequestDatabase
 ./internal/requests TestClaimedTargetWritesNeedTheClaimDatabase
 ./internal/requests TestDeleteTargetWaitsForAConcurrentReclaimDatabase
