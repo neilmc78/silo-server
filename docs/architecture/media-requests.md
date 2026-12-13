@@ -385,6 +385,29 @@ The series detail lists each regular season with its availability (`missing`,
 has at most one open request: a second profile that wants the same series while
 a request is open follows it.
 
+## Music requests
+
+A music request names one album by its MusicBrainz release group ID, stored in
+`media_requests.mbid` with `media_type = 'music'` and `provider =
+'musicbrainz'`; a check constraint ties the three together. The request code
+keys titles on an integer, so a music request also stores
+`MusicRequestKey(mbid)` (FNV-32a, 31 bits) in `tmdb_id`. Every query that
+filters by title filters by provider too, so the key never meets a TMDB ID.
+
+- Albums to request come from the server-wide `music` metadata chain
+  (`searchRequestAlbums`), not TMDB. Only results with a `musicbrainz`
+  provider ID are offered.
+- An album is in the library when an audiobook-type item carries that
+  `musicbrainz` provider ID.
+- Music skips TMDB enrichment, the rating ceiling, routing facts and 4K: it
+  takes the standard tier only.
+- Only a router connection that lists `music` in its supported media types
+  serves music; an empty list means movies and series. The `lidarr`
+  capability is pinned to music. Routing rules do not apply to music, so the
+  first music connection takes the request.
+- `music_requests` in the feature status says whether a music connection is
+  enabled; clients hide album search without it.
+
 ## Following a title
 
 A profile that finds a title someone else already requested can follow it
