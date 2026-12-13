@@ -213,8 +213,9 @@ type MediaRequest struct {
 	RequestedByApp       string                  `json:"requested_by_app,omitempty" doc:"The approved name of the third-party app that requested this title. Present only for connected app requests. The name does not identify a verified developer."`
 	ID                   ID                      `json:"id" example:"1834729"`
 	Provider             string                  `json:"provider" example:"tmdb"`
-	MediaType            string                  `json:"media_type" doc:"movie or series" example:"movie"`
-	TMDBID               int                     `json:"tmdb_id" doc:"TMDB identifier (external, not a Silo ID)" example:"949"`
+	MediaType            string                  `json:"media_type" doc:"movie, series or music" example:"movie"`
+	TMDBID               int                     `json:"tmdb_id" doc:"TMDB identifier (external, not a Silo ID). For music (provider musicbrainz) a key derived from mbid, not a TMDB ID" example:"949"`
+	MBID                 string                  `json:"mbid,omitempty" doc:"Music only: the album's MusicBrainz release group ID"`
 	TVDBID               *int                    `json:"tvdb_id,omitempty" doc:"TVDB identifier (external, not a Silo ID)"`
 	IMDbID               string                  `json:"imdb_id,omitempty" example:"tt0113277"`
 	Title                string                  `json:"title" example:"Heat"`
@@ -259,8 +260,9 @@ type MediaRequestCollection struct {
 // MediaRequestCreate is the createRequest body: the media as the client saw
 // it on a discovery or search card.
 type MediaRequestCreate struct {
-	MediaType    string `json:"media_type" enum:"movie,series" example:"movie"`
-	TMDBID       int    `json:"tmdb_id" minimum:"1" doc:"TMDB identifier (external, not a Silo ID)" example:"949"`
+	MediaType    string `json:"media_type" enum:"movie,series,music" example:"movie"`
+	TMDBID       int    `json:"tmdb_id,omitempty" minimum:"1" doc:"TMDB identifier (external, not a Silo ID); required for a movie or series" example:"949"`
+	MBID         string `json:"mbid,omitempty" doc:"Music only: the album's MusicBrainz release group ID (check getRequestStatus.music_requests first)" example:"6b2d4f2d-6a7b-3b8e-9a3c-0f3b7f9f6a11"`
 	TVDBID       *int   `json:"tvdb_id,omitempty" minimum:"1" doc:"TVDB identifier (external, not a Silo ID)"`
 	IMDbID       string `json:"imdb_id,omitempty" example:"tt0113277"`
 	Title        string `json:"title" minLength:"1" example:"Heat"`
@@ -367,6 +369,7 @@ const (
 	opListMyRequests        = "listMyRequests"
 	opGetRequest            = "getRequest"
 	opSearchRequestMedia    = "searchRequestMedia"
+	opSearchRequestAlbums   = "searchRequestAlbums"
 	opGetRequestMediaDetail = "getRequestMediaDetail"
 	opListDiscoverSections  = "listDiscoverSections"
 	opGetDiscoverSection    = "getDiscoverSection"
@@ -409,6 +412,12 @@ func registerRequests(reg *Registry) {
 		"Search the request provider for movies and series.")
 	search.Errors = []int{http.StatusConflict}
 	Register(reg, Operation{Operation: search, Class: ClassProfileScoped, ServiceBacked: true, Origins: grantedRequests}, reg.searchRequestMedia)
+
+	albums := humaOp(http.MethodGet, Prefix+"/requests/albums", opSearchRequestAlbums, requestsTag,
+		"Search the music metadata sources for albums to request.")
+	albums.Description = "Searches the server's music metadata providers (MusicBrainz) for albums. Answers an empty list while no request server takes music; feature status reports that as music_requests."
+	albums.Errors = []int{http.StatusConflict}
+	Register(reg, Operation{Operation: albums, Class: ClassProfileScoped, ServiceBacked: true}, reg.searchRequestAlbums)
 
 	detail := humaOp(http.MethodGet, Prefix+"/requests/detail/{media_type}/{tmdb_id}", opGetRequestMediaDetail, requestsTag,
 		"Get a movie's or series' detail document with its availability and request state.")
@@ -519,6 +528,7 @@ func (reg *Registry) createRequest(ctx context.Context, in *MediaRequestCreateIn
 	req, err := svc.CreateRequest(ctx, viewer, mediarequests.CreateRequestInput{
 		MediaType:    mediarequests.MediaType(in.Body.MediaType),
 		TMDBID:       in.Body.TMDBID,
+		MBID:         in.Body.MBID,
 		TVDBID:       in.Body.TVDBID,
 		IMDbID:       in.Body.IMDbID,
 		Title:        in.Body.Title,
@@ -612,6 +622,58 @@ func (reg *Registry) searchRequestMedia(ctx context.Context, in *RequestMediaSea
 	out := requestMediaPageOf(page)
 	reg.markInWatchlist(ctx, watchlistMarksOf(out.Results))
 	return &RequestMediaPageOutput{Body: out}, nil
+}
+
+// RequestAlbumSearchInput is the searchRequestAlbums query.
+type RequestAlbumSearchInput struct {
+	Query string `query:"q" minLength:"1" required:"true" doc:"Album search text; may include the artist" example:"bad michael jackson"`
+}
+
+// RequestAlbum is one album a music request can name.
+type RequestAlbum struct {
+	MBID             string            `json:"mbid" doc:"MusicBrainz release group ID (external, not a Silo ID)" example:"0b1a2f2e-0b8d-3b0e-a4a9-6d4f2f6c8e21"`
+	Title            string            `json:"title" example:"Bad"`
+	Year             int               `json:"year,omitempty" example:"1987"`
+	Overview         string            `json:"overview,omitempty" doc:"Provider summary; for MusicBrainz, the album artist"`
+	ImageURL         string            `json:"image_url,omitempty" format:"uri" doc:"Absolute cover image URL when the provider has one"`
+	Availability     string            `json:"availability" doc:"missing or available in this server's catalog" example:"missing"`
+	LibraryContentID string            `json:"library_content_id,omitempty" doc:"The catalog item when the album is available"`
+	Request          RequestMediaState `json:"request"`
+}
+
+// RequestAlbumCollection is the searchRequestAlbums response.
+type RequestAlbumCollection struct {
+	Albums []RequestAlbum `json:"albums"`
+}
+
+// RequestAlbumCollectionOutput wraps RequestAlbumCollection.
+type RequestAlbumCollectionOutput struct {
+	Body RequestAlbumCollection
+}
+
+// searchRequestAlbums is GET /requests/albums.
+func (reg *Registry) searchRequestAlbums(ctx context.Context, in *RequestAlbumSearchInput) (*RequestAlbumCollectionOutput, error) {
+	svc, viewer, p := reg.requestViewer(ctx)
+	if p != nil {
+		return nil, p
+	}
+	if strings.TrimSpace(in.Query) == "" {
+		return nil, NewProblem(TypeValidationFailed, "The request did not pass validation; see errors.").
+			WithErrors(ProblemError{Location: "query.q", Code: codeRequired, Detail: "expected a non-blank search query"})
+	}
+	albums, err := svc.SearchAlbums(ctx, viewer, in.Query)
+	if err != nil {
+		return nil, requestProblem(err)
+	}
+	out := RequestAlbumCollection{Albums: make([]RequestAlbum, 0, len(albums))}
+	for _, a := range albums {
+		out.Albums = append(out.Albums, RequestAlbum{
+			MBID: a.MBID, Title: a.Title, Year: a.Year, Overview: a.Overview, ImageURL: a.ImageURL,
+			Availability: string(a.Availability), LibraryContentID: a.LibraryContentID,
+			Request: requestMediaStateOf(a.Request),
+		})
+	}
+	return &RequestAlbumCollectionOutput{Body: out}, nil
 }
 
 // getRequestMediaDetail is v1 GET /requests/detail/{media_type}/{tmdb_id}.
@@ -838,6 +900,7 @@ func mediaRequestOf(r *mediarequests.Request, viewer mediarequests.Viewer) Media
 		Provider:         r.Provider,
 		MediaType:        string(r.MediaType),
 		TMDBID:           r.TMDBID,
+		MBID:             r.MBID,
 		TVDBID:           r.TVDBID,
 		IMDbID:           r.IMDbID,
 		Title:            r.Title,
