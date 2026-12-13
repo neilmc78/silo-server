@@ -14,6 +14,7 @@ import SearchBar from "@/components/SearchBar";
 import BoxSetSearchResults from "@/components/boxsets/BoxSetSearchResults";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
 import SearchScopeChips from "@/components/catalog/SearchScopeChips";
+import { useAudioScopeLabel } from "@/hooks/useIsMusicLibrary";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBoxSetSearch } from "@/hooks/queries/boxSets";
@@ -114,6 +115,7 @@ export default function SearchResults({
   }, [hasExplicitScope, preferredScope, state]);
   const mediaScope = effectiveState.query_definition.media_scope;
   const scopeChips = useSearchScopeChips(mediaScope, searchParams, setSearchParams);
+  const audioScopeLabel = useAudioScopeLabel();
   const buildSearchHref = useCallback(
     (q: string) => buildCatalogQueryUpdateHref(effectiveState, q),
     [effectiveState],
@@ -466,7 +468,7 @@ export default function SearchResults({
         {boxSets.length > 0 ? <BoxSetSearchResults boxSets={boxSets} /> : null}
         {firstRows}
         {requestRow}
-        {mediaScope === "audiobook" ? <AlbumRequestSection query={tmdbQ} /> : null}
+        {!mediaScope || mediaScope === "audiobook" ? <AlbumRequestSection query={tmdbQ} /> : null}
         {byRelevance ? peopleSection : null}
         {moreRows}
         {byRelevance ? null : peopleSection}
@@ -487,6 +489,7 @@ export default function SearchResults({
           />
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <CatalogFiltersPanel
+              audioScopeLabel={audioScopeLabel}
               relevanceSort
               allowPersonalizedFilters
               allowPersonalizedSorts
