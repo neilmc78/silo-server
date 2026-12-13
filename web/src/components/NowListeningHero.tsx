@@ -21,6 +21,7 @@ import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiob
 
 import "@/pages/audiobooks/audiobooks.css";
 import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
+import { MUSIC_LABELS } from "@/lib/music";
 
 interface NowListeningHeroProps {
   /** A resolved continue-listening section; items are in-progress audiobooks. */
@@ -258,10 +259,12 @@ export default function NowListeningHero({ section, libraryId }: NowListeningHer
             {chapter && (
               <p className="text-foreground/75 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm">
                 <span>
-                  {t("web.audiobooks.hero.chapterPosition", {
-                    index: chapter.index,
-                    total: chapters.length,
-                  })}
+                  {music
+                    ? MUSIC_LABELS.trackPosition(chapter.index, chapters.length)
+                    : t("web.audiobooks.hero.chapterPosition", {
+                        index: chapter.index,
+                        total: chapters.length,
+                      })}
                 </span>
                 {chapterTitle && (
                   <span className="text-foreground font-semibold">{chapterTitle}</span>
