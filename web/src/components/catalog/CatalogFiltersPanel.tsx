@@ -49,6 +49,8 @@ export interface CatalogFiltersPanelProps {
    */
   relevanceSort?: boolean;
   collectionDefaultSort?: CollectionDefaultSort;
+  /** The audio type's label when it holds music (see useAudioScopeLabel). */
+  audioScopeLabel?: string | null;
 }
 
 export default function CatalogFiltersPanel({
@@ -65,6 +67,7 @@ export default function CatalogFiltersPanel({
   libraryType,
   relevanceSort = false,
   collectionDefaultSort,
+  audioScopeLabel,
 }: CatalogFiltersPanelProps) {
   const t = useT();
   // Badge labels come from a plain helper; recompute them on a language change.
@@ -213,6 +216,7 @@ export default function CatalogFiltersPanel({
         }
         collectionDefaultSort={collectionDefaultSort}
         allowEpisodeMediaScope={!isCollectionSource}
+        audioScopeLabel={audioScopeLabel}
       />
 
       <ActiveFilterBadges badges={badges} onClear={updateGuided} />
