@@ -203,7 +203,7 @@ func (r *Repository) ListActiveByTMDB(ctx context.Context, mediaType MediaType, 
 	}
 	rows, err := r.pool.Query(ctx, requestSelectSQL()+`
 		WHERE media_type = $1
-		  AND provider = 'tmdb'
+		  AND provider = `+providerSQL("$1")+`
 		  AND tmdb_id = ANY($2)
 		  AND outcome = 'active'
 		  AND status <> 'completed'
@@ -234,7 +234,7 @@ func (r *Repository) ListRequestedTMDB(ctx context.Context, viewer Viewer, media
 	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT DISTINCT tmdb_id FROM media_requests
-		WHERE media_type = $1 AND provider = 'tmdb' AND tmdb_id = ANY($2)
+		WHERE media_type = $1 AND provider = `+providerSQL("$1")+` AND tmdb_id = ANY($2)
 		  AND requested_by_user_id = $3 AND requested_by_profile_id = $4
 	`, mediaType, tmdbIDs, viewer.UserID, viewer.ProfileID)
 	if err != nil {
@@ -353,7 +353,7 @@ func (r *Repository) CreateRequest(ctx context.Context, input CreateRequestRecor
 			DELETE FROM media_requests
 			WHERE requested_by_user_id = $1
 			  AND media_type = $2
-			  AND provider = 'tmdb'
+			  AND provider = `+providerSQL("$2")+`
 			  AND tmdb_id = $3
 			  AND outcome = 'failed'
 			  AND ($4 = '' OR (granted_app_key_id = $4 AND requested_by_profile_id = $5))
@@ -506,13 +506,13 @@ func (r *Repository) insertRequest(
 			id, provider, media_type, tmdb_id, tvdb_id, imdb_id, title, year,
 			overview, poster_path, backdrop_path, status, outcome,
 			requested_by_user_id, requested_by_profile_id, is_anime, created_at, updated_at, approved_at,
-			routing_facts, seasons, source, season_details, granted_app_key_id, granted_app_name
+			routing_facts, seasons, source, season_details, granted_app_key_id, granted_app_name, mbid
 		)
 		VALUES (
-			$1, 'tmdb', $2, $3, $4, $5, $6, $7,
+			$1, `+providerSQL("$2")+`, $2, $3, $4, $5, $6, $7,
 			$8, $9, $10, $11, $12,
 			$13, $14, $15, $16, $16, $17,
-			$18, $19, $20, $21, $22, $23
+			$18, $19, $20, $21, $22, $23, $24
 		)
 		RETURNING `+requestColumns(), input.ID, input.Input.MediaType, input.Input.TMDBID, tvdbID,
 		strings.TrimSpace(input.Input.IMDbID), strings.TrimSpace(input.Input.Title), year,
@@ -520,7 +520,7 @@ func (r *Repository) insertRequest(
 		strings.TrimSpace(input.Input.BackdropPath), status, outcome,
 		input.Requester.UserID, input.Requester.ProfileID, input.IsAnime, now, approvedAt,
 		facts, nonNilSeasons(input.Input.Seasons), requestSource(input.Input.Source), details,
-		input.Requester.GrantedAppKeyID, input.Requester.GrantedAppName)
+		input.Requester.GrantedAppKeyID, input.Requester.GrantedAppName, input.Input.MBID)
 	req, err := scanRequest(row)
 	if err != nil {
 		return nil, fmt.Errorf("insert request: %w", err)
@@ -1695,6 +1695,12 @@ func requestSource(source Source) Source {
 	return source
 }
 
+// providerSQL is the media_requests.provider of the media type in the given
+// query parameter (see requestProvider).
+func providerSQL(mediaTypeParam string) string {
+	return "(CASE WHEN " + mediaTypeParam + " = 'music' THEN '" + musicProvider + "' ELSE 'tmdb' END)"
+}
+
 func requestSelectSQL() string {
 	return "SELECT " + requestColumns() + " FROM media_requests "
 }
@@ -1704,7 +1710,7 @@ func requestColumns() string {
 	        overview, poster_path, backdrop_path, status, outcome,
 	        requested_by_user_id, requested_by_profile_id, is_anime,
 	        last_error, created_at, updated_at, approved_at, completed_at,
-	        submit_attempts, submit_lease_until, next_submit_at, outcome_reason, routing_facts, seasons, source, season_details, granted_app_key_id, granted_app_name`
+	        submit_attempts, submit_lease_until, next_submit_at, outcome_reason, routing_facts, seasons, source, season_details, granted_app_key_id, granted_app_name, mbid`
 }
 
 type requestScanner interface {
@@ -1748,6 +1754,7 @@ func scanRequest(row requestScanner) (*Request, error) {
 		&rawDetails,
 		&req.GrantedAppKeyID,
 		&req.GrantedAppName,
+		&req.MBID,
 	); err != nil {
 		return nil, err
 	}
