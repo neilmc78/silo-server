@@ -1314,6 +1314,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 		if tvdbResolver, ok := deps.MetadataService.(mediarequests.TVDBIDResolver); ok {
 			requestSvc.SetTVDBIDResolver(tvdbResolver)
 		}
+		if albums, ok := deps.MetadataService.(musicAlbumSource); ok {
+			requestSvc.SetAlbumSearcher(requestAlbumSearcher{source: albums})
+		}
 		if viewerResolver != nil {
 			requestSvc.SetEntitlementResolver(scopeEntitlementResolver{resolver: viewerResolver})
 		}
