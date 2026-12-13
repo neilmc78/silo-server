@@ -173,7 +173,10 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): Catalog
     type === "ebook" ||
     type === "video"
       ? type
-      : undefined;
+      : // Music and audiobook libraries narrow the audiobook scope (lib/audioScope).
+        type === "music" || type === "books"
+        ? "audiobook"
+        : undefined;
 
   baseState.query_definition = normalizeQueryDefinition({
     library_ids: baseState.library_id ? [baseState.library_id] : [],

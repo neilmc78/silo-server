@@ -14,7 +14,17 @@ import SearchBar from "@/components/SearchBar";
 import BoxSetSearchResults from "@/components/boxsets/BoxSetSearchResults";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
 import SearchScopeChips from "@/components/catalog/SearchScopeChips";
-import { useAudioScopeLabel } from "@/hooks/useIsMusicLibrary";
+import { useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
+import { CATALOG_REQUEST_PAGE_PARAM } from "@/pages/catalogSearchParams";
+import {
+  audioKindFromType,
+  audioKindLibraryIds,
+  audioLibraries,
+  audioOptions,
+  defaultAudioKind,
+  typeForAudioKind,
+  type AudioOption,
+} from "@/lib/audioScope";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBoxSetSearch } from "@/hooks/queries/boxSets";
@@ -115,7 +125,32 @@ export default function SearchResults({
   }, [hasExplicitScope, preferredScope, state]);
   const mediaScope = effectiveState.query_definition.media_scope;
   const scopeChips = useSearchScopeChips(mediaScope, searchParams, setSearchParams);
-  const audioScopeLabel = useAudioScopeLabel();
+  // Music and audiobook libraries split the audiobook scope (lib/audioScope).
+  // The library filter goes into the catalog query only, never the URL.
+  const libraryList = useMusicLibraryList(true);
+  const audioLibs = useMemo(() => audioLibraries(libraryList), [libraryList]);
+  const urlType = searchParams.get("type");
+  const audioKind = audioKindFromType(urlType) ?? defaultAudioKind(audioLibs);
+  const filterAudio = mediaScope === "audiobook" && !state.library_id;
+  const queryState = useMemo(() => {
+    const ids = filterAudio ? audioKindLibraryIds(audioKind, audioLibs) : undefined;
+    if (!ids) return effectiveState;
+    return {
+      ...effectiveState,
+      query_definition: { ...effectiveState.query_definition, library_ids: ids },
+    };
+  }, [audioKind, audioLibs, effectiveState, filterAudio]);
+  const audioPicker = audioOptions(audioLibs, t("web.catalog.mediaType.audiobooks"));
+  const audioValue = audioPicker?.find((option) => option.kind === audioKind)?.value;
+  const pickAudioOption = useCallback(
+    (option: AudioOption) => {
+      const next = new URLSearchParams(searchParams);
+      next.delete(CATALOG_REQUEST_PAGE_PARAM);
+      next.set("type", typeForAudioKind(option.kind));
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams],
+  );
   const buildSearchHref = useCallback(
     (q: string) => buildCatalogQueryUpdateHref(effectiveState, q),
     [effectiveState],
@@ -133,7 +168,7 @@ export default function SearchResults({
   const searchKey = withSearchView(searchParams, "overview").toString();
   const [libraryRange, handleVisibleRangeChange] = useCatalogVisibleRange(searchKey, LIMIT);
   const visibleRange: [number, number] = view === "library" ? libraryRange : [0, LIMIT - 1];
-  const catalogQuery = useCatalogWindow(effectiveState, {
+  const catalogQuery = useCatalogWindow(queryState, {
     limit: LIMIT,
     visibleRange,
     includeTotal: false,
@@ -489,7 +524,9 @@ export default function SearchResults({
           />
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <CatalogFiltersPanel
-              audioScopeLabel={audioScopeLabel}
+              audioOptions={audioPicker}
+              audioValue={audioValue}
+              onAudioOptionChange={pickAudioOption}
               relevanceSort
               allowPersonalizedFilters
               allowPersonalizedSorts
@@ -502,6 +539,10 @@ export default function SearchResults({
                   ? { ...nextState, sort_from_server: false, explicit_sort: true }
                   : nextState;
                 const next = buildCatalogFilterSearchParams(forNavigation);
+                // A sort or filter change keeps the music or audiobook pick.
+                if (next.get("type") === "audiobook" && audioKindFromType(urlType)) {
+                  next.set("type", urlType ?? "audiobook");
+                }
                 if (shownView !== "overview") next.set("view", shownView);
                 if (next.toString() !== searchParams.toString()) setSearchParams(next);
               }}
