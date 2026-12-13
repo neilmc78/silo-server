@@ -13,9 +13,43 @@ import type {
 import { numberText, t } from "@/i18n";
 import { joinList } from "@/lib/appLocale";
 import { formatDate } from "@/lib/datetime";
+import { MUSIC_LABELS } from "@/lib/music";
 
-export function formatMediaType(mediaType: RequestMediaType): string {
+export function formatMediaType(mediaType: RequestMediaType | "music"): string {
+  if (mediaType === "music") return MUSIC_LABELS.album;
   return mediaType === "series" ? t("web.requests.toAdd.series") : t("web.requests.toAdd.movie");
+}
+
+/** An album request: its media type is "music" and it names an album by mbid. */
+export function isMusicRequest(request: { media_type: string }): boolean {
+  return request.media_type === "music";
+}
+
+/** The Cover Art Archive front cover of a MusicBrainz release group. */
+export function albumCoverURL(mbid: string | undefined, size: 250 | 500 = 250): string | undefined {
+  return mbid ? `https://coverartarchive.org/release-group/${mbid}/front-${size}` : undefined;
+}
+
+/**
+ * Where a request's title links. An album has no TMDB title page, so it
+ * links to a library search for its title, where it shows once it arrives.
+ */
+export function mediaRequestHref(request: {
+  media_type: string;
+  tmdb_id: number;
+  title: string;
+}): string {
+  if (isMusicRequest(request)) return `/search?${new URLSearchParams({ q: request.title })}`;
+  return requestDetailHref(request.media_type as RequestMediaType, request.tmdb_id);
+}
+
+/** A request's poster: the album cover for music, else the TMDB poster. */
+export function mediaRequestPosterURL(
+  request: { media_type: string; mbid?: string; poster_path?: string },
+  tmdbSize?: string,
+): string | null {
+  if (isMusicRequest(request)) return albumCoverURL(request.mbid) ?? null;
+  return tmdbImageURL(request.poster_path, tmdbSize);
 }
 
 export function formatRequestStatus(status?: MediaRequestStatus): string {
