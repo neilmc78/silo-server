@@ -24,6 +24,7 @@ import {
   listDiscoverStudiosV2,
   getMediaRequestV2,
   listMyMediaRequestsV2,
+  searchRequestAlbumsV2,
   searchRequestMediaV2,
 } from "@/api/v2/requests";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
@@ -387,5 +388,22 @@ export function useMyMediaRequests(
     staleTime: REQUESTS_STALE_TIME,
     refetchInterval: (query) =>
       pollDownloads ? requestDownloadRefetchInterval(query.state.data) : false,
+  });
+}
+
+/**
+ * Albums to request for a search, while a download server takes music
+ * (feature status music_requests). The server marks albums already in the
+ * library or requested.
+ */
+export function useRequestAlbumSearch(query: string, options: { enabled?: boolean } = {}) {
+  const normalizedQuery = query.trim();
+  const { profile } = useCurrentProfile();
+  return useQuery({
+    queryKey: requestKeys.albums(normalizedQuery, profile?.id ?? "anon"),
+    queryFn: ({ signal }) => searchRequestAlbumsV2(normalizedQuery, signal),
+    enabled: (options.enabled ?? true) && normalizedQuery.length > 1 && Boolean(profile?.id),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
