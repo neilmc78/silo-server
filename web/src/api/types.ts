@@ -2169,8 +2169,10 @@ export interface DiscoverBrowseResponse {
 }
 
 export interface CreateMediaRequestInput {
-  media_type: RequestMediaType;
-  tmdb_id: number;
+  media_type: RequestMediaType | "music";
+  tmdb_id?: number;
+  /** Music only: the album's MusicBrainz release group ID. */
+  mbid?: string;
   tvdb_id?: number;
   imdb_id?: string;
   title: string;
@@ -2206,8 +2208,11 @@ export interface RequestTarget {
 export interface MediaRequest {
   id: string;
   provider: string;
+  /** "music" at runtime for an album request (provider musicbrainz); see isMusicRequest. */
   media_type: RequestMediaType;
   tmdb_id: number;
+  /** Music only: the album's MusicBrainz release group ID. */
+  mbid?: string;
   tvdb_id?: number;
   imdb_id?: string;
   title: string;
