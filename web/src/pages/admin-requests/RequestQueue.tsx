@@ -26,7 +26,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { numberText, useT, type MessageKey, type Translate } from "@/i18n";
 import { formatRelativeTime } from "@/lib/date";
 import { formatDateTime } from "@/lib/datetime";
-import { formatMediaType, formatSeasonList, requestDetailHref } from "@/lib/mediaRequests";
+import { formatMediaType, formatSeasonList, mediaRequestHref } from "@/lib/mediaRequests";
 import { cn } from "@/lib/utils";
 import { RequestActionButtons, type RequestQueueActionHandlers } from "./RequestActionButtons";
 import { RequestQueueDialog } from "./RequestQueueDialog";
@@ -669,7 +669,7 @@ function QueueRow({
       <div className="grid min-w-0 flex-1 gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="min-w-0 space-y-1">
           <Link
-            to={requestDetailHref(request.media_type, request.tmdb_id)}
+            to={mediaRequestHref(request)}
             className="block truncate font-medium hover:underline"
           >
             {request.title}

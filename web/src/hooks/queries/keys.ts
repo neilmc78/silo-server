@@ -183,6 +183,7 @@ export const requestKeys = {
   personMissingCapability: () => ["requests", "person-missing-capability"] as const,
   search: (mediaType: string, query: string, page: number, viewerKey: string) =>
     ["requests", "search", viewerKey, mediaType, query, page] as const,
+  albums: (query: string, viewerKey: string) => ["requests", "albums", viewerKey, query] as const,
   detail: (mediaType: string, tmdbID: number) => ["requests", "detail", mediaType, tmdbID] as const,
   mine: (params: Record<string, unknown>) => ["requests", "mine", params] as const,
   one: (id: string) => ["requests", "one", id] as const,
