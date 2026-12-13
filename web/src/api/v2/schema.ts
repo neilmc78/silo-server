@@ -13680,6 +13680,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/requests/albums": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search the music metadata sources for albums to request.
+     * @description Searches the server's music metadata providers (MusicBrainz) for albums. Answers an empty list while no request server takes music; feature status reports that as music_requests.
+     */
+    get: operations["searchRequestAlbums"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/requests/detail/{media_type}/{tmdb_id}": {
     parameters: {
       query?: never;
@@ -33654,6 +33674,8 @@ export interface components {
       follow_supported: boolean;
       /** @description Whether a series already in the library can be requested for the seasons it is missing. False while a download server that takes series uses a request plugin that cannot fetch individual seasons, so such a series stays already_available. */
       missing_seasons_requestable: boolean;
+      /** @description Whether albums can be requested: createRequest takes media_type music with an mbid, and searchRequestAlbums lists albums to request. True while requests are on and an enabled download server takes music. */
+      music_requests: boolean;
       rating_restrictions_enforced: boolean;
       /** @description Whether removeFailedRequest is available: a requester can delete their own failed request that delivered nothing. */
       remove_failed_supported: boolean;
@@ -36058,8 +36080,10 @@ export interface components {
       last_error?: string;
       /** @description The catalog item once the media is in the library */
       library_content_id?: string;
+      /** @description Music only: the album's MusicBrainz release group ID */
+      mbid?: string;
       /**
-       * @description movie or series
+       * @description movie, series or music
        * @example movie
        */
       media_type: string;
@@ -36116,7 +36140,7 @@ export interface components {
       title: string;
       /**
        * Format: int64
-       * @description TMDB identifier (external, not a Silo ID)
+       * @description TMDB identifier (external, not a Silo ID). For music (provider musicbrainz) a key derived from mbid, not a TMDB ID
        * @example 949
        */
       tmdb_id: number;
@@ -36149,10 +36173,15 @@ export interface components {
       /** @example tt0113277 */
       imdb_id?: string;
       /**
+       * @description Music only: the album's MusicBrainz release group ID (check getRequestStatus.music_requests first)
+       * @example 6b2d4f2d-6a7b-3b8e-9a3c-0f3b7f9f6a11
+       */
+      mbid?: string;
+      /**
        * @example movie
        * @enum {string}
        */
-      media_type: "movie" | "series";
+      media_type: "movie" | "series" | "music";
       overview?: string;
       /** @description TMDB image path */
       poster_path?: string;
@@ -36168,10 +36197,10 @@ export interface components {
       title: string;
       /**
        * Format: int64
-       * @description TMDB identifier (external, not a Silo ID)
+       * @description TMDB identifier (external, not a Silo ID); required for a movie or series
        * @example 949
        */
-      tmdb_id: number;
+      tmdb_id?: number;
       /**
        * Format: int64
        * @description TVDB identifier (external, not a Silo ID)
@@ -40220,6 +40249,38 @@ export interface components {
       gpu_uuid?: string;
       path: string;
       pci_address?: string;
+    };
+    RequestAlbum: {
+      /**
+       * @description missing or available in this server's catalog
+       * @example missing
+       */
+      availability: string;
+      /**
+       * Format: uri
+       * @description Absolute cover image URL when the provider has one
+       */
+      image_url?: string;
+      /** @description The catalog item when the album is available */
+      library_content_id?: string;
+      /**
+       * @description MusicBrainz release group ID (external, not a Silo ID)
+       * @example 0b1a2f2e-0b8d-3b0e-a4a9-6d4f2f6c8e21
+       */
+      mbid: string;
+      /** @description Provider summary; for MusicBrainz, the album artist */
+      overview?: string;
+      request: components["schemas"]["RequestMediaState"];
+      /** @example Bad */
+      title: string;
+      /**
+       * Format: int64
+       * @example 1987
+       */
+      year?: number;
+    };
+    RequestAlbumCollection: {
+      albums: components["schemas"]["RequestAlbum"][];
     };
     RequestCancelInputBody: {
       reason?: string;
@@ -94258,7 +94319,7 @@ export interface operations {
         /** @description Page size; default 50, maximum 50 */
         limit?: number;
         /** @description Only requests for this media type */
-        media_type?: "movie" | "series";
+        media_type?: "movie" | "series" | "music";
         /** @description Only requests with this outcome */
         outcome?: "active" | "declined" | "cancelled" | "failed";
         /** @description Only requests whose title contains this text, or whose TMDB ID equals it */
@@ -164767,6 +164828,124 @@ export interface operations {
       };
       /** @description Unsupported Media Type */
       415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  searchRequestAlbums: {
+    parameters: {
+      query: {
+        /** @description Album search text; may include the artist */
+        q: string;
+      };
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RequestAlbumCollection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
