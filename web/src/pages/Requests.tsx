@@ -38,11 +38,11 @@ import {
   formatRequestDate,
   formatSeasonList,
   formatSeasonProgress,
-  requestDetailHref,
+  mediaRequestHref,
+  mediaRequestPosterURL,
   requestDiscoverSectionHref,
   requestDisplayState,
   requestSearchHref,
-  tmdbImageURL,
   type RequestDisplayState,
 } from "@/lib/mediaRequests";
 import { useSectionTitle } from "@/lib/sectionTitle";
@@ -463,8 +463,8 @@ function RequestRow({
 }) {
   const t = useT();
   const state = requestDisplayState(request.status, request.outcome, request.state);
-  const href = requestDetailHref(request.media_type, request.tmdb_id);
-  const poster = tmdbImageURL(request.poster_path, "w154");
+  const href = mediaRequestHref(request);
+  const poster = mediaRequestPosterURL(request, "w154");
   const MediaIcon = request.media_type === "series" ? Tv : Film;
   const details = [
     formatMediaType(request.media_type),
