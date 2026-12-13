@@ -12874,3 +12874,35 @@ func suppressTitleYearFallbackForTrustedIDs(query SearchQuery) SearchQuery {
 	}
 	return query
 }
+
+// SearchMusicAlbums searches the server-wide music chain for albums, for
+// music requests. Only results naming a MusicBrainz release group are kept,
+// because a request names its album by that ID.
+func (s *MetadataService) SearchMusicAlbums(ctx context.Context, query string) ([]SearchResult, error) {
+	chain, err := s.resolveChainCached(ctx, 0, "music")
+	if err != nil {
+		return nil, fmt.Errorf("resolving provider chain: %w", err)
+	}
+	var out []SearchResult
+	var searchErrs []error
+	for _, p := range chain {
+		sp, ok := p.(SearchProvider)
+		if !ok {
+			continue
+		}
+		results, err := sp.Search(ctx, SearchQuery{ContentType: "audiobook", Title: query})
+		if err != nil {
+			searchErrs = append(searchErrs, err)
+			continue
+		}
+		for _, r := range results {
+			if strings.TrimSpace(r.ProviderIDs["musicbrainz"]) != "" {
+				out = append(out, r)
+			}
+		}
+	}
+	if len(out) == 0 && len(searchErrs) > 0 {
+		return nil, errors.Join(searchErrs...)
+	}
+	return out, nil
+}
