@@ -58,6 +58,13 @@ func (f *fakeRequests) record(viewer mediarequests.Viewer, call string, args ...
 	return f.err
 }
 
+func (f *fakeRequests) SearchAlbums(_ context.Context, viewer mediarequests.Viewer, query string) ([]mediarequests.AlbumResult, error) {
+	if err := f.record(viewer, "search_albums", query); err != nil {
+		return nil, err
+	}
+	return []mediarequests.AlbumResult{{MBID: "0b1a2f2e-0b8d-3b0e-a4a9-6d4f2f6c8e21", Title: "Bad", Year: 1987, Availability: mediarequests.AvailabilityMissing}}, nil
+}
+
 func (f *fakeRequests) Search(_ context.Context, viewer mediarequests.Viewer, query string, mediaType mediarequests.MediaType, page int) (*mediarequests.MediaPage, error) {
 	if err := f.record(viewer, "search", query, mediaType, page); err != nil {
 		return nil, err
