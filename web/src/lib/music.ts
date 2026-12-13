@@ -21,6 +21,7 @@ export const MUSIC_LABELS = {
   shuffle: "Shuffle",
   shuffleOn: "Shuffle on",
   shuffleOff: "Shuffle off",
+  trackPosition: (index: number, total: number) => `Track ${index} of ${total}`,
   albumCount: (count: number) => (count === 1 ? "1 album" : `${count} albums`),
   albumsToRequest: "Albums to request",
   albumSearchFailed: "Couldn't search for albums.",
@@ -66,6 +67,14 @@ export function trackWording(text: string): string {
     .replace(/\bchapters\b/g, "tracks")
     .replace(/\bChapter\b/g, "Track")
     .replace(/\bchapter\b/g, "track");
+}
+
+/**
+ * A home or library row title for a music library: its default rows are the
+ * audiobook ones, so "Recently Added Audiobooks" reads "Recently Added Albums".
+ */
+export function musicSectionTitle(text: string): string {
+  return musicWording(text.replace(/\bAudiobooks\b/g, "Albums").replace(/\bAudiobook\b/g, "Album"));
 }
 
 /** An item's type label, naming a music library's albums as albums. */
