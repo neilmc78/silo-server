@@ -1,5 +1,8 @@
 import { useT, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { isMusicLibraryType, MUSIC_LABELS } from "@/lib/music";
+import { useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
+import { isAudiobookLibraryType } from "@/pages/libraryPageSearchParams";
 import type { SearchMediaScope } from "@/hooks/useSearchMediaScope";
 
 const SCOPE_OPTIONS: Array<{ value: SearchMediaScope; label: MessageKey }> = [
@@ -15,11 +18,13 @@ export interface SearchScopeChipsProps {
 
 /**
  * Coarse search-scope toggle shown under the search bar: Media (movies &
- * series), Audiobooks, or All. Selecting a chip both filters the current
+ * series), Audiobooks (Music, or Audiobooks & music, by the viewer's audio
+ * libraries), or All. Selecting a chip both filters the current
  * results and saves the choice as the user's default search scope.
  */
 export default function SearchScopeChips({ activeScope, onScopeChange }: SearchScopeChipsProps) {
   const t = useT();
+  const audioLabel = useAudioScopeLabel();
   return (
     <div
       role="radiogroup"
@@ -46,10 +51,23 @@ export default function SearchScopeChips({ activeScope, onScopeChange }: SearchS
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {t(option.label)}
+            {option.value === "audiobook" && audioLabel ? audioLabel : t(option.label)}
           </button>
         );
       })}
     </div>
   );
+}
+
+/**
+ * The audio scope covers audiobook and music libraries alike. It reads Music
+ * when every audio library the viewer can open is music, and names both when
+ * there are some of each; otherwise the translated Audiobooks label stays.
+ */
+function useAudioScopeLabel(): string | null {
+  const libraries = useMusicLibraryList(true);
+  const audio = (libraries ?? []).filter((library) => isAudiobookLibraryType(library.type));
+  const music = audio.filter((library) => isMusicLibraryType(library.type)).length;
+  if (music === 0) return null;
+  return music === audio.length ? MUSIC_LABELS.music : MUSIC_LABELS.audiobooksAndMusic;
 }
