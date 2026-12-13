@@ -755,7 +755,7 @@ export function RequestServerEditor({
       api_key_ref: form.api_key_ref.trim() || undefined,
       capability_id: selected?.capability.id ?? "",
       installation_id: hasInstallation ? installationID : undefined,
-      supported_media_types: supportedMediaTypesForConfig(nextConfig, source),
+      supported_media_types: supportedMediaTypesForConfig(nextConfig, source, selected?.capability.id),
       plugin_config: nextConfig,
     };
     setFieldErrors({});
