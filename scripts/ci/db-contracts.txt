@@ -534,6 +534,7 @@
 
 # Request cleanup, prepared downloads and user-store transactions.
 ./internal/requests TestReplaceFailedIsScopedToRequesterDatabase
+./internal/requests TestMusicRequestKeyDatabase
 ./internal/requests TestClaimedTargetWritesNeedTheClaimDatabase
 ./internal/downloads TestConcurrentArtifactCreatesCannotBypassQuotaDB
 ./internal/downloads TestDownloadStartsFinishOnASmallPoolDB
