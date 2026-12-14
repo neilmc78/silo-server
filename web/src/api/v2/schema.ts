@@ -13876,6 +13876,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/requests/albums": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search the music metadata sources for albums to request.
+     * @description Searches the server's music metadata providers (MusicBrainz) for albums. Answers an empty list while no request server takes music; feature status reports that as music_requests.
+     */
+    get: operations["searchRequestAlbums"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/requests/detail/{media_type}/{tmdb_id}": {
     parameters: {
       query?: never;
@@ -16467,7 +16487,7 @@ export interface components {
        */
       access_group_id?: string | null;
       audio_transcode_allowed?: boolean | null;
-      /** @description Make the admin account a break-glass account, which keeps local password sign-in while the server turns it off, or clear it. Only admins may hold it, and only the server Owner may set or clear it (403 permission_denied otherwise); clearing the last usable one while local password sign-in is off is 409 break_glass_required */
+      /** @description Make the admin account a break-glass account, which keeps local password sign-in while the server turns it off, or clear it. Clearing it also turns off local password sign-in for an account with a usable OIDC or LDAP link unless the account must replace a temporary password or the same update sets a password. Only admins may hold it, and only the server Owner may set or clear it (403 permission_denied otherwise); clearing the last usable one while local password sign-in is off is 409 break_glass_required */
       break_glass?: boolean;
       download_allowed?: boolean | null;
       download_transcode_allowed?: boolean | null;
@@ -23137,6 +23157,11 @@ export interface components {
     };
     AdminItemMetadataRefreshInputBody: {
       /**
+       * @description Restrict the scan to a present file in this library. Omit for an item opened outside a library.
+       * @example 1
+       */
+      library_id?: string;
+      /**
        * @description quick rescans the item's folder and refreshes its metadata; complete rebuilds the item from its files first; reset is a quick refresh that also clears the item's field locks and every field its providers have no value for, and fails without changing the item when a provider lookup, search or fallback-language lookup fails for any reason other than a not-found answer or an enrichment provider whose key is missing or rejected, or when the item is pinned unmatched. A reset of one season or episode of a series that uses its own episode order answers 422 with the field code reordered_series on body.mode, before any job is queued; reset the series instead. Through a library whose metadata language is not the item's own, it keeps the item's own-language title, overview and tagline. getAdminCatalogCapabilities reports item_metadata_reset when reset is accepted; a server without it rejects reset with 422
        * @default quick
        * @enum {string}
@@ -28519,7 +28544,7 @@ export interface components {
        */
       password_change_required: boolean;
       /**
-       * @description Whether the account can sign in with a local password: local password sign-in is on for it and it has a password. Linking an external sign-in identity turns it off unless the account is break-glass. Setting a password with updateAdminUser turns it back on (with or without require_password_change); a password reset link needs it
+       * @description Whether the account can sign in with a local password: local password sign-in is on for it and it has a password. Linking OIDC or LDAP turns it off unless the account is break-glass. Clearing break_glass can also turn it off (see updateAdminUser). Setting a password with updateAdminUser turns it back on (with or without require_password_change); a password reset link needs it
        * @example true
        */
       password_login: boolean;
@@ -29260,7 +29285,7 @@ export interface components {
     };
     AudioPreference: {
       /**
-       * @description Preferred audio language for the series: BCP 47 tag (en, pt-BR) or x-silo-original; empty means no language preference
+       * @description Preferred audio language for the series: BCP 47 tag (en, pt-BR) or x-silo-original; empty sets no language for the series, so the wider setting applies
        * @example en
        */
       audio_language: string;
@@ -29291,7 +29316,7 @@ export interface components {
     };
     AudioPreferenceUpdate: {
       /**
-       * @description Preferred audio language: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks the original language; empty or omitted means no language preference
+       * @description Preferred audio language: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks the original language; empty or omitted sets no language for the series, so the wider setting applies
        * @example en
        */
       audio_language?: string;
@@ -33845,6 +33870,8 @@ export interface components {
       follow_supported: boolean;
       /** @description Whether a series already in the library can be requested for the seasons it is missing. False while a download server that takes series uses a request plugin that cannot fetch individual seasons, so such a series stays already_available. */
       missing_seasons_requestable: boolean;
+      /** @description Whether albums can be requested: createRequest takes media_type music with an mbid, and searchRequestAlbums lists albums to request. True while requests are on and an enabled download server takes music. */
+      music_requests: boolean;
       rating_restrictions_enforced: boolean;
       /** @description Whether removeFailedRequest is available: a requester can delete their own failed request that delivered nothing. */
       remove_failed_supported: boolean;
@@ -33902,7 +33929,7 @@ export interface components {
       duration: number;
       edition_key?: string;
       edition_raw?: string;
-      /** @description Language of the audio track playback will pick (BCP 47, from the file), or the item's original language (normally ISO 639-1) when the preference is original; absent when unknown */
+      /** @description Language of the audio track playback will pick (BCP 47, from the file), or the item's original language (normally ISO 639-1) for an untagged track when the preference is unset or original; absent when unknown */
       effective_audio_language?: string;
       /** Format: int64 */
       effective_audio_track_index?: number;
@@ -35260,6 +35287,8 @@ export interface components {
        *     ]
        */
       paths: string[];
+      /** @description Initial metadata provider chains, saved before scanning. Omit to use the defaults for this library type. */
+      providers?: components["schemas"]["LibraryProvidersSet"];
       /**
        * @description Scan automatically when files in the library's folders change; omitted means true. Takes effect only while the server-wide scanner.realtime_monitoring setting is on.
        * @example true
@@ -35358,7 +35387,7 @@ export interface components {
     };
     LibraryPlaybackPreference: {
       /**
-       * @description Audio language override: BCP 47 tag (en, pt-BR) or x-silo-original; empty means none
+       * @description Audio language override: BCP 47 tag (en, pt-BR) or x-silo-original; empty means none, so the profile setting applies
        * @example en
        */
       audio_language?: string;
@@ -35399,7 +35428,7 @@ export interface components {
     };
     LibraryPlaybackPreferenceUpdate: {
       /**
-       * @description Audio language override: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks the original language; null or empty clears it
+       * @description Audio language override: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks the original language; null or empty clears it, so the profile setting applies
        * @example en
        */
       audio_language?: string | null;
@@ -36247,8 +36276,10 @@ export interface components {
       last_error?: string;
       /** @description The catalog item once the media is in the library */
       library_content_id?: string;
+      /** @description Music only: the album's MusicBrainz release group ID */
+      mbid?: string;
       /**
-       * @description movie or series
+       * @description movie, series or music
        * @example movie
        */
       media_type: string;
@@ -36305,7 +36336,7 @@ export interface components {
       title: string;
       /**
        * Format: int64
-       * @description TMDB identifier (external, not a Silo ID)
+       * @description TMDB identifier (external, not a Silo ID). For music (provider musicbrainz) a key derived from mbid, not a TMDB ID
        * @example 949
        */
       tmdb_id: number;
@@ -36338,10 +36369,15 @@ export interface components {
       /** @example tt0113277 */
       imdb_id?: string;
       /**
+       * @description Music only: the album's MusicBrainz release group ID (check getRequestStatus.music_requests first)
+       * @example 6b2d4f2d-6a7b-3b8e-9a3c-0f3b7f9f6a11
+       */
+      mbid?: string;
+      /**
        * @example movie
        * @enum {string}
        */
-      media_type: "movie" | "series";
+      media_type: "movie" | "series" | "music";
       overview?: string;
       /** @description TMDB image path */
       poster_path?: string;
@@ -36357,10 +36393,10 @@ export interface components {
       title: string;
       /**
        * Format: int64
-       * @description TMDB identifier (external, not a Silo ID)
+       * @description TMDB identifier (external, not a Silo ID); required for a movie or series
        * @example 949
        */
-      tmdb_id: number;
+      tmdb_id?: number;
       /**
        * Format: int64
        * @description TVDB identifier (external, not a Silo ID)
@@ -39414,7 +39450,7 @@ export interface components {
        */
       is_primary: boolean;
       /**
-       * @description Preferred audio language: BCP 47 tag, ISO 639-1 where one exists (en, pt-BR), or x-silo-original for each item's original language; empty inherits
+       * @description Preferred audio language: BCP 47 tag, ISO 639-1 where one exists (en, pt-BR), or x-silo-original for each item's original language; empty plays each item's original language too
        * @example en
        */
       language: string;
@@ -39549,7 +39585,7 @@ export interface components {
       /** @example false */
       is_child?: boolean;
       /**
-       * @description Preferred audio language: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks each item's original language; omitted or empty inherits
+       * @description Preferred audio language: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks each item's original language; omitted or empty plays each item's original language too
        * @example en
        */
       language?: string;
@@ -39855,7 +39891,7 @@ export interface components {
       /** @example false */
       is_child?: boolean;
       /**
-       * @description Preferred audio language: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks each item's original language; null inherits
+       * @description Preferred audio language: BCP 47 tag or ISO 639 code, any case (en, eng, pt-BR), stored in canonical form; x-silo-original picks each item's original language; null clears it, which plays each item's original language too
        * @example en
        */
       language?: string | null;
@@ -40447,6 +40483,38 @@ export interface components {
       gpu_uuid?: string;
       path: string;
       pci_address?: string;
+    };
+    RequestAlbum: {
+      /**
+       * @description missing or available in this server's catalog
+       * @example missing
+       */
+      availability: string;
+      /**
+       * Format: uri
+       * @description Absolute cover image URL when the provider has one
+       */
+      image_url?: string;
+      /** @description The catalog item when the album is available */
+      library_content_id?: string;
+      /**
+       * @description MusicBrainz release group ID (external, not a Silo ID)
+       * @example 0b1a2f2e-0b8d-3b0e-a4a9-6d4f2f6c8e21
+       */
+      mbid: string;
+      /** @description Provider summary; for MusicBrainz, the album artist */
+      overview?: string;
+      request: components["schemas"]["RequestMediaState"];
+      /** @example Bad */
+      title: string;
+      /**
+       * Format: int64
+       * @example 1987
+       */
+      year?: number;
+    };
+    RequestAlbumCollection: {
+      albums: components["schemas"]["RequestAlbum"][];
     };
     RequestCancelInputBody: {
       reason?: string;
@@ -43475,7 +43543,7 @@ export interface components {
       duration_seconds: number;
       edition_key?: string;
       edition_raw?: string;
-      /** @description Language of the audio track playback will pick (BCP 47, from the file), or the item's original language (normally ISO 639-1) when the preference is original; absent when unknown */
+      /** @description Language of the audio track playback will pick (BCP 47, from the file), or the item's original language (normally ISO 639-1) for an untagged track when the preference is unset or original; absent when unknown */
       effective_audio_language?: string;
       /** Format: int64 */
       effective_audio_track_index?: number;
@@ -74102,6 +74170,15 @@ export interface operations {
           "application/problem+json": components["schemas"]["Problem"];
         };
       };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
       /** @description Request Entity Too Large */
       413: {
         headers: {
@@ -95695,7 +95772,7 @@ export interface operations {
         /** @description Page size; default 50, maximum 50 */
         limit?: number;
         /** @description Only requests for this media type */
-        media_type?: "movie" | "series";
+        media_type?: "movie" | "series" | "music";
         /** @description Only requests with this outcome */
         outcome?: "active" | "declined" | "cancelled" | "failed";
         /** @description Only requests whose title contains this text, or whose TMDB ID equals it */
@@ -166566,6 +166643,124 @@ export interface operations {
       };
       /** @description Unsupported Media Type */
       415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  searchRequestAlbums: {
+    parameters: {
+      query: {
+        /** @description Album search text; may include the artist */
+        q: string;
+      };
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RequestAlbumCollection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
