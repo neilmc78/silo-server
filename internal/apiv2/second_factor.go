@@ -166,6 +166,8 @@ func registerSecondFactor(reg *Registry) {
 			RateLimitBucket: bucketPasswordChange,
 			// Demo visitors share one account: a second factor locks the others out.
 			DemoRestricted: true,
+			// Another app's key never manages the account's sign-in, as with changePassword.
+			Origins: grantedRefusedAccount,
 		}
 	}
 	get := account(http.MethodGet, "", "getAccountSecondFactors", "Report the account's two-step sign-in methods.")
