@@ -266826,6 +266826,12 @@
           "requests"
         ],
         "x-silo-class": "profile_scoped",
+        "x-silo-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "finding, requesting and tracking titles under the profile's request rules"
+          }
+        },
         "x-silo-service-backed": true
       }
     },
