@@ -417,7 +417,7 @@ func registerRequests(reg *Registry) {
 		"Search the music metadata sources for albums to request.")
 	albums.Description = "Searches the server's music metadata providers (MusicBrainz) for albums. Answers an empty list while no request server takes music; feature status reports that as music_requests."
 	albums.Errors = []int{http.StatusConflict}
-	Register(reg, Operation{Operation: albums, Class: ClassProfileScoped, ServiceBacked: true}, reg.searchRequestAlbums)
+	Register(reg, Operation{Operation: albums, Class: ClassProfileScoped, ServiceBacked: true, Origins: grantedRequests}, reg.searchRequestAlbums)
 
 	detail := humaOp(http.MethodGet, Prefix+"/requests/detail/{media_type}/{tmdb_id}", opGetRequestMediaDetail, requestsTag,
 		"Get a movie's or series' detail document with its availability and request state.")
