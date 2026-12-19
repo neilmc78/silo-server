@@ -42,7 +42,7 @@ function observePosterWidth(width: number) {
 }
 
 function badgeTexts(container: HTMLElement): (string | null)[] {
-  return Array.from(container.querySelectorAll("span.inline-flex")).map((n) => n.textContent);
+  return Array.from(container.querySelectorAll("[data-overlay-badge]")).map((n) => n.textContent);
 }
 
 describe("CardOverlays", () => {
@@ -90,8 +90,8 @@ describe("CardOverlays", () => {
     const prefs = buildDefaultPrefs(); // resolution, hdr, audio all top-left
     prefs.order = ["audio", "hdr", "resolution"];
     const { container } = render(<CardOverlays data={SAMPLE_MOVIE_DATA} prefs={prefs} />);
-    const topLeftStack = container.querySelector("div.top-2 [data-fit-row] > div.items-start");
-    const texts = Array.from(topLeftStack?.querySelectorAll("span.inline-flex") ?? []).map(
+    const topEdge = container.querySelector("[data-overlay-edge='top'] [data-fit-row]");
+    const texts = Array.from(topEdge?.querySelectorAll("[data-overlay-badge]") ?? []).map(
       (n) => n.textContent,
     );
     expect(texts).toEqual(["Atmos", "DV HDR10", "4K"]);
