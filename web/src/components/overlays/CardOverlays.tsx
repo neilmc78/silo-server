@@ -173,8 +173,10 @@ function TopCornerRow({
           gap: overlayLength(preset.stackGap, scalingMode, POSTER_VARS.stackGap),
         }}
       >
-        {badges.map((badge) =>
-          status ? (
+        {/* Beside the watch status each badge fits the room left of it; on its
+            own the corner scales as one unit when it is too wide (FitEdge). */}
+        {status ? (
+          badges.map((badge) => (
             <TopFittedBadge
               key={badge.def.id}
               badge={badge}
@@ -183,9 +185,11 @@ function TopCornerRow({
               availableWidth={slotWidth}
               layerWidth={layerWidth}
             />
-          ) : (
-            <Badge key={badge.def.id} badge={badge} preset={preset} scalingMode={scalingMode} />
-          ),
+          ))
+        ) : (
+          <FitEdge>
+            <BadgeStack badges={badges} align="start" preset={preset} scalingMode={scalingMode} />
+          </FitEdge>
         )}
       </div>
       {status ? (
