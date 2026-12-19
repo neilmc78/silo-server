@@ -2,6 +2,7 @@
 # One origin branch per line. Remove a branch once Silo has its change.
 fork/automation
 feature/admin-only-card-settings
+feature/card-overlays
 feature/collections-page-shelves
 feature/coming-soon-label
 feature/hero-series-title
