@@ -271,6 +271,12 @@ describe("CardOverlays", () => {
 
   it("scales legacy browsers from the measured poster width", () => {
     vi.stubGlobal("CSS", { supports: () => false });
+    // The radius comes from the badge as drawn; jsdom resolves no CSS
+    // variables, so the badge reports the square preset's 8px itself.
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      borderTopLeftRadius: "8px",
+      borderTopRightRadius: "8px",
+    } as CSSStyleDeclaration);
     const disconnect = observePosterWidth(92.5);
 
     const { container, unmount } = render(
