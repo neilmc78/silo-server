@@ -39,33 +39,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build Silo image
+      # Silo's root Dockerfile builds the all-in-one image as its omnibus
+      # target; with no prebuilt binaries passed in, it compiles Silo itself.
+      - name: Build all-in-one image
         uses: docker/build-push-action@v6
         with:
           context: .
+          target: omnibus
           platforms: linux/amd64
           push: true
-          tags: ${{ env.IMAGE }}:neilflix-base-${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:neilflix
+            ${{ env.IMAGE }}:neilflix-${{ github.sha }}
           build-args: |
             BUILD_REVISION=${{ github.sha }}
             BUILD_NUMBER=${{ github.run_number }}
             BUILD_DATE=${{ steps.meta.outputs.date }}
           cache-from: type=gha,scope=base
           cache-to: type=gha,scope=base,mode=max
-
-      - name: Build all-in-one image
-        uses: docker/build-push-action@v6
-        with:
-          context: omnibus
-          platforms: linux/amd64
-          push: true
-          build-args: |
-            SILO_IMAGE=${{ env.IMAGE }}:neilflix-base-${{ github.sha }}
-          tags: |
-            ${{ env.IMAGE }}:neilflix
-            ${{ env.IMAGE }}:neilflix-${{ github.sha }}
-          cache-from: type=gha,scope=aio
-          cache-to: type=gha,scope=aio,mode=max
 
       # Report a failed build on the daily-build issue, mentioning the owner so
       # GitHub notifies them; the daily build closes it after a clean run. A
