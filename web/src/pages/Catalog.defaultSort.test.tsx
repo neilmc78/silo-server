@@ -20,6 +20,12 @@ vi.mock("@/hooks/queries/watchlistTitles", () => ({ useWatchlistTitles: () => ({
 vi.mock("@/hooks/useCollectionPageAccess", () => ({
   useCollectionPageAccess: () => ({ kind: "none" }),
 }));
+// The music check reads the signed-in profile's libraries; these are not music.
+vi.mock("@/hooks/useIsMusicLibrary", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/useIsMusicLibrary")>()),
+  useIsMusicLibrary: () => false,
+  useMusicLibraryList: () => undefined,
+}));
 vi.mock("@/components/ItemGrid", () => ({ default: () => null }));
 
 installV2Recorder();
