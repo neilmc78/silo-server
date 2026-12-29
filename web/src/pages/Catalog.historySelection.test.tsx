@@ -16,12 +16,6 @@ vi.mock("@/playback/watchPlaybackContext", async (importOriginal) => ({
   useWatchPlaybackController: () => ({ startPlayback: vi.fn() }),
 }));
 vi.mock("@/components/catalog/CatalogFiltersPanel", () => ({ default: () => null }));
-// The music check reads the signed-in profile's libraries; these are not music.
-vi.mock("@/hooks/useIsMusicLibrary", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/useIsMusicLibrary")>()),
-  useIsMusicLibrary: () => false,
-  useMusicLibraryList: () => undefined,
-}));
 vi.mock("@/components/wrapped/WrappedLauncher", () => ({ WrappedLauncher: () => null }));
 // Shows the first title of each page it is given, and scrolls on request.
 vi.mock("@/components/ItemGrid", () => ({

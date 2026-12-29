@@ -127,7 +127,7 @@ export default function SearchResults({
   const scopeChips = useSearchScopeChips(mediaScope, searchParams, setSearchParams);
   // Music and audiobook libraries split the audiobook scope (lib/audioScope).
   // The library filter goes into the catalog query only, never the URL.
-  const libraryList = useMusicLibraryList(true);
+  const libraryList = useMusicLibraryList();
   const audioLibs = useMemo(() => audioLibraries(libraryList), [libraryList]);
   const urlType = searchParams.get("type");
   const audioKind = audioKindFromType(urlType) ?? defaultAudioKind(audioLibs);

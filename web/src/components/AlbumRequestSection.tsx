@@ -26,7 +26,7 @@ const ALBUM_LIMIT = 36;
 export function AlbumRequestSection({ query }: { query: string }) {
   const { discoveryEnabled } = useCanRequest();
   const status = useRequestFeatureStatus();
-  const libraries = useMusicLibraryList(true);
+  const libraries = useMusicLibraryList();
   const hasMusicLibrary = (libraries ?? []).some((library) => isMusicLibraryType(library.type));
   // Albums are found whenever there is music to add to; the server marks them
   // requestable only while a download server takes albums.
