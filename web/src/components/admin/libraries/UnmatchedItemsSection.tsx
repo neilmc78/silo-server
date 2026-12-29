@@ -70,7 +70,7 @@ function statusLabel(t: Translate, status: string): string {
 
 export function UnmatchedItemsSection({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useT();
-  const libraries = useMusicLibraryList(true);
+  const libraries = useMusicLibraryList();
   const typeLabel = (u: { content_type: string; library_id?: number }) =>
     musicItemTypeLabel(
       itemTypeLabel(t, u.content_type),
