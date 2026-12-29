@@ -27,7 +27,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import { libraryIdsOfFiles } from "@/lib/itemLibraries";
 import { itemTypeLabel } from "@/lib/itemTypeLabels";
 import { albumFolders, musicItemTypeLabel } from "@/lib/music";
-import { useIsMusicLibrary } from "@/hooks/useIsMusicLibrary";
+import { isMusicLibraryIn, useMusicLibraryList } from "@/hooks/useIsMusicLibrary";
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@/lib/numberFormat";
 
@@ -172,7 +172,7 @@ export default function MatchItemDialog({
   // a single-library item lands in.
   const searchScope = libraryId ?? (itemLibraryIds.length === 1 ? itemLibraryIds[0] : undefined);
   // A music library's albums match against its music sources.
-  const music = useIsMusicLibrary(searchScope, true);
+  const music = isMusicLibraryIn(useMusicLibraryList(), searchScope);
   const [searchedScope, setSearchedScope] = useState<number>();
 
   const searchMutation = useSearchItemMatchCandidates(item.content_id);
