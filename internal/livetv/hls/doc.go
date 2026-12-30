@@ -90,13 +90,14 @@
 // A transcode's epoch rides through a jump FFmpeg rebases itself, back, or
 // ahead by more than twelve seconds (it is given a threshold of ten, against
 // packet times, which the clock leads): its output runs on as one timeline of
-// two-second segments, audio and video both. It rides through a discontinuity
-// flag over a clock that did not move, too. Nothing else is ridden through: a
-// smaller jump ahead would leave a hole; a copy's segment over a splice is as
-// long as the keyframe gap across it; and under a flag a copied stream's
-// parameters may change. The packet at
+// two-second segments, audio and video both. No other jump is ridden through: a
+// smaller one ahead would leave a hole, and a copy's segment over a splice is as
+// long as the keyframe gap across it. Any epoch rides through a discontinuity
+// flag over a clock that goes on: some sources, the BBC's HLS for one, flag every
+// segment. A copy still starts a new run when the first picture after the flag is
+// not a keyframe, or comes with other parameter sets than the last. The packet at
 // the discontinuity is read whole first, so a change it carries ends the
-// epoch as it would anywhere. Ride-throughs are bounded: six in two
+// epoch as it would anywhere. Jumps ridden through are bounded: six in two
 // minutes, then discontinuities start epochs and count against the restart
 // budget, so a source that never settles still ends. A segment is dated
 // from the start of its run plus the lengths before it, so the silence

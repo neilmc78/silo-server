@@ -3,6 +3,7 @@
 package hls
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"slices"
@@ -15,8 +16,8 @@ import (
 
 // A jump of the program clock that FFmpeg rebases itself, as a redialed
 // upstream makes, keeps a transcode's run: its output runs on as one
-// timeline. A copy starts a new run at any discontinuity: what changed under
-// a flag would reach players unseen.
+// timeline. A flag over a clock that goes on spliced nothing, and keeps the run of
+// a copy too.
 func TestAJumpOfTheClockKeepsTheRunItCan(t *testing.T) {
 	transcode := livetv.RenditionPlan{VideoCodec: codecH264, AudioCodec: codecAAC, AudioChannels: 2}
 	for _, tc := range []struct {
@@ -25,9 +26,10 @@ func TestAJumpOfTheClockKeepsTheRunItCan(t *testing.T) {
 		steady bool // the flag comes over a clock that goes on
 		newRun bool
 	}{
+		{name: "a copy, the clock jumps a minute", plan: copyPlan(), newRun: true},
 		{name: "a transcode, the clock jumps a minute", plan: transcode},
 		{name: "a transcode, a flag over a steady clock", plan: transcode, steady: true},
-		{name: "a copy, a flag over a steady clock", plan: copyPlan(), steady: true, newRun: true},
+		{name: "a copy, a flag over a steady clock", plan: copyPlan(), steady: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ffmpeg := useFakeFFmpeg(t, "")
@@ -60,6 +62,71 @@ func TestAJumpOfTheClockKeepsTheRunItCan(t *testing.T) {
 			if epoch := r.Epoch(); epoch != 1 || ffmpeg.starts() != 1 {
 				t.Fatalf("epoch %d, %d FFmpeg starts", epoch, ffmpeg.starts())
 			}
+		})
+	}
+}
+
+// Some broadcasters' HLS flags a discontinuity at the start of every segment,
+// though the clock and the pictures go on. No budget is spent on it, or the channel
+// would end within a minute.
+func TestAFlagAtEverySegmentKeepsTheRun(t *testing.T) {
+	transcode := livetv.RenditionPlan{VideoCodec: codecH264, AudioCodec: codecAAC, AudioChannels: 2}
+	for name, plan := range map[string]livetv.RenditionPlan{"copied": copyPlan(), "transcoded": transcode} {
+		t.Run(name, func(t *testing.T) {
+			ffmpeg := useFakeFFmpeg(t, "")
+			p, _ := testPackager(t, ffmpeg.path, 0)
+			ring := newBoundedRing(1 << 20)
+			src := newTSSource()
+			src.video = h264AccessUnit(spsFrames, true, false)
+			r := startRendition(t, p, ring, plan, time.Hour)
+			for n := range int64(rideBudget + restartBudget + 2) {
+				src.pcr -= 60 * pcrHz // the flag without the jump block makes
+				_ = ring.WriteBlocks(src.block(true))
+				waitFor(t, "the block's segment", func() bool {
+					r.mu.Lock()
+					defer r.mu.Unlock()
+					if r.nextRun != 1 {
+						t.Fatalf("run %d after %d flags", r.nextRun, n+1)
+					}
+					return r.cur != nil && r.cur.last > n
+				})
+			}
+		})
+	}
+}
+
+// A flag over a steady clock can still hide a splice. A copy starts a new run when
+// what follows can't be decoded with what came before it: a picture that refers to
+// others, or one with other parameter sets.
+func TestACopyChecksWhatFollowsAFlagOverASteadyClock(t *testing.T) {
+	level := slices.Clone(spsFrames)
+	level[7] = 0x28 // level 4.0 in place of 3.0
+	for _, tc := range []struct {
+		name  string
+		after []byte // the first picture after the flag
+	}{
+		{"a picture in the middle of a group", h264AccessUnit(spsFrames, false, false)},
+		{"other sequence parameters", h264AccessUnit(level, true, false)},
+		{"other picture parameters", bytes.Replace(h264AccessUnit(spsFrames, true, false), []byte{0x68, 0xCE, 0x38}, []byte{0x68, 0xCE, 0x3C}, 1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ffmpeg := useFakeFFmpeg(t, "")
+			p, _ := testPackager(t, ffmpeg.path, 0)
+			ring := newBoundedRing(1 << 20)
+			src := newTSSource()
+			src.video = h264AccessUnit(spsFrames, true, false)
+			r := startRendition(t, p, ring, copyPlan(), time.Hour)
+			waitFor(t, "the first run", func() bool {
+				_ = ring.WriteBlocks(src.block(false))
+				return servedRun(r) == 1
+			})
+			src.video = tc.after
+			src.pcr -= 60 * pcrHz
+			_ = ring.WriteBlocks(src.block(true))
+			waitFor(t, "a new run", func() bool {
+				_ = ring.WriteBlocks(src.block(false))
+				return servedRun(r) == 2
+			})
 		})
 	}
 }

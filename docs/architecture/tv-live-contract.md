@@ -1091,7 +1091,9 @@ force a transcode. Longer copied segments require client validation.
 A clock jump, discontinuity, lapped reader, process exit or failure to
 finish segments on flowing input starts a new run. The HLS package
 documents which discontinuities a transcode can rebase. At most six
-such recoveries are allowed in two minutes. The packager bounds restarts
+such recoveries are allowed in two minutes. A discontinuity flag over a
+clock that goes on keeps the run, as often as it comes, unless a copied
+picture after it is no keyframe or has other parameter sets. The packager bounds restarts
 to eight in two minutes. A hardware encoder failing before its first
 segment falls back to software. Unless the input had no pictures, that channel is
 encoded in software for ten minutes. Other channels still try the hardware. Once

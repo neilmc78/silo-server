@@ -221,7 +221,6 @@ func TestAChangedStreamBeginsANewEpoch(t *testing.T) {
 		})
 	}
 	run(1)
-	src.pcr -= 60 * pcrHz // a flag over a clock that goes on
 	_ = ring.WriteBlocks(src.block(true))
 	run(2)
 	if r.Epoch() != 1 {
@@ -230,7 +229,7 @@ func TestAChangedStreamBeginsANewEpoch(t *testing.T) {
 	level := slices.Clone(spsFrames)
 	level[7] = 0x28 // level 4.0 in place of 3.0
 	src.video = h264AccessUnit(level, true, false)
-	src.pcr -= 60 * pcrHz
+	src.pcr -= 60 * pcrHz // a flag over a clock that goes on
 	_ = ring.WriteBlocks(src.block(true))
 	run(3)
 	// Numbered on from the epoch before, however many runs that one had: a
