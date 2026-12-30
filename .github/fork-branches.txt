@@ -11,3 +11,4 @@ feature/sign-in-plugin-summary
 feature/title-edition-picker
 feature/two-step-sign-in
 tweaks/marigold
+fix/tv-hls-discontinuity
