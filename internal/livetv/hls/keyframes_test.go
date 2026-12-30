@@ -304,6 +304,46 @@ func TestRealFFmpegTranscodeRidesThroughASplice(t *testing.T) {
 	}
 }
 
+// The BBC's HLS flags a discontinuity at the start of every segment, over a clock
+// that goes on. Copied and converted, it is one run that plays through.
+func TestRealFFmpegPlaysThroughAFlagAtEverySegment(t *testing.T) {
+	ffmpeg, ffprobe := requireFFmpeg(t)
+	stream := syntheticStream(t, ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25", "-f", "lavfi", "-i", "sine=sample_rate=48000",
+		"-t", "40", "-c:v", "libx264", "-preset", "ultrafast", "-g", "50", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2")
+	info := inputInfo(t, stream)
+	flags := 0
+	for off := 0; off < len(stream); off += 188 {
+		// A keyframe's first packet: random access, with a clock sample.
+		if pkt := stream[off : off+188]; pkt[3]&0x20 != 0 && pkt[4] > 0 && pkt[5]&0x50 == 0x50 {
+			pkt[5] |= 0x80
+			flags++
+		}
+	}
+	if flags <= rideBudget+restartBudget {
+		t.Fatalf("%d flags", flags)
+	}
+	copied, err := NewPlanner().Plan(info)
+	if err != nil || !copied.VideoCopy {
+		t.Fatalf("plan %+v, %v", copied, err)
+	}
+	converted := livetv.RenditionPlan{VideoCodec: codecH264, AudioCodec: codecAAC, AudioChannels: 2}
+	for name, plan := range map[string]livetv.RenditionPlan{"copied": copied, "converted": converted} {
+		t.Run(name, func(t *testing.T) {
+			p, _ := testPackager(t, ffmpeg, 0)
+			ring := newBoundedRing(len(stream) + 1)
+			got, err := p.Start(t.Context(), livetv.PackageRequest{IngestID: "ingest1", Plan: plan, Info: info, Input: ring.Reader, Window: time.Hour})
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := got.(*rendition)
+			writeStream(ring, stream)
+			waitSegments(t, r, 1, flags-3)
+			requireAudioThroughout(t, ffprobe, r, 1, segmentsOfRun(r, 1))
+			requirePlaysAcross(t, ffmpeg, r, 1)
+		})
+	}
+}
+
 // unevenCase is a stream of keyframes and what copying it gives.
 type unevenCase struct {
 	name      string

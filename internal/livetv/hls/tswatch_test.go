@@ -416,6 +416,15 @@ func TestTheWatcherTimesTheGapsBetweenKeyframes(t *testing.T) {
 	if got := w.takeKeyframeGaps(); len(got) != 0 {
 		t.Fatalf("gaps taken twice: %v", got)
 	}
+	// A flag over a steady clock is none: a source that flags every segment has
+	// its keyframes timed like any other.
+	w.inspect(videoPES(10*pcrHz, idr))
+	w.inspect(pcrPacket(pcrHz+pcrHz/10, true))
+	w.pass()
+	w.inspect(slices.Concat(videoPES(14*pcrHz, idr), videoPES(15*pcrHz, other)))
+	if got := w.takeKeyframeGaps(); !slices.Equal(got, []float64{1.5, 4}) {
+		t.Fatalf("gaps over a flag on a steady clock: %v", got)
+	}
 	w.inspect(pcrPacket(pcrHz+30*pcrHz, false)) // a jump
 	w.inspect(slices.Concat(videoPES(40*pcrHz, idr), videoPES(41*pcrHz, other)))
 	if got := w.takeKeyframeGaps(); len(got) != 0 {
