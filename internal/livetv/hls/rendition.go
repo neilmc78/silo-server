@@ -588,20 +588,21 @@ func (r *rendition) setsMayChange() bool {
 // with FFmpeg given the stream as it comes, rather than a new epoch
 // starting at it. A redialed upstream or a playout that restarted makes one.
 //
-// Only a transcode's, and only where FFmpeg keeps one timeline itself. It
-// moves its own timestamps past a jump back, or ahead by more than ten
+// A flag over a clock that went on as before spliced nothing: some sources flag
+// every segment. What it could still hide from a copy's players, other
+// parameter sets or missing pictures, the watcher then looks for (flagged).
+//
+// A jump only a transcode rides through, and only where FFmpeg keeps one
+// timeline itself. It moves its own timestamps past a jump back, or ahead by more than ten
 // seconds (its -dts_delta_threshold), and both streams run on with no
 // hole. A smaller jump ahead it leaves as a hole, which a new run does not
 // have. A copy's segment over the splice is as long as the keyframe gap
-// across it. A flag whose clock did not move rides through too: an encoder
-// takes in what changed under it (a size, a profile), which would reach the
-// players of a copy unseen.
+// across it.
 func (r *rendition) ridesThrough(j clockJump) bool {
-	if r.req.Plan.VideoCopy {
-		return false
+	if j.steady() {
+		return true
 	}
-	return j.seconds < -rebasedBack || j.seconds > rebasedAhead ||
-		(j.flagged && j.seconds >= 0 && j.seconds <= steadyClockStep)
+	return !r.req.Plan.VideoCopy && (j.seconds < -rebasedBack || j.seconds > rebasedAhead)
 }
 
 // The jumps FFmpeg rebases, with a margin: it compares packet times, which
@@ -616,7 +617,8 @@ const (
 
 // Ride-throughs are bounded. rideBudget in restartWindow, then each
 // discontinuity starts a new epoch and counts against the restart budget,
-// so a source that jumps without end still ends with ErrPackagerFailed.
+// so a source that jumps without end still ends with ErrPackagerFailed. A
+// flag over a steady clock is no jump, and spends nothing.
 // hiddenWallMax bounds the wall time an epoch hides: a segment is dated from
 // when its run began plus the lengths before it, so an upstream that was
 // silent before a jump leaves every later date behind by that silence; a new
@@ -708,12 +710,16 @@ func (r *rendition) rideThrough(w *tsWatcher, hidden, silent *time.Duration) (ev
 	if !r.ridesThrough(w.jump) || *hidden+*silent > hiddenWallMax {
 		return tsDiscontinuity, false
 	}
+	steady := w.jump.steady()
+	if steady && r.req.Plan.VideoCopy {
+		w.video.flagged = true
+	}
 	// The packet that jumped is read whole first: a change it carries ends
 	// the epoch as it would anywhere.
 	if found := w.pass(); found != tsNothing {
 		return found, false
 	}
-	if !r.takeRide() {
+	if !steady && !r.takeRide() {
 		return tsDiscontinuity, false
 	}
 	if *silent > 0 {
