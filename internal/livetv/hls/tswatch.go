@@ -447,6 +447,8 @@ func (w *tsWatcher) videoPayload(pusi bool, payload []byte) tsEvent {
 		return tsPictureChanged
 	case reasonSets:
 		return tsSetsChanged
+	case reasonLost:
+		return tsPicturesLost
 	default:
 		w.copyUnsafe = reason
 		return tsCopyUnsafe
@@ -485,6 +487,11 @@ type clockJump struct {
 	// from and to are the clock samples either side of it, -1 when not
 	// read: a flag with no clock sample has neither.
 	from, to int64
+}
+
+// steady reports a flag over a clock that went on as before.
+func (j clockJump) steady() bool {
+	return j.flagged && j.from >= 0 && j.to >= 0 && j.seconds >= 0 && j.seconds <= steadyClockStep
 }
 
 // clock reads an adaptation field's discontinuity flag and program clock.
@@ -526,9 +533,11 @@ func (w *tsWatcher) clock(af []byte) tsEvent {
 		return tsNothing
 	}
 	w.jump = clockJump{seconds: float64(delta) / pcrHz, flagged: flagged, from: last, to: pcr}
-	// Keyframe gaps are not measured across it.
-	w.video.lastKey = -1
-	w.sound.begin(w.sound.gone(last))
+	if !w.jump.steady() {
+		// Keyframe gaps are not measured across it.
+		w.video.lastKey = -1
+		w.sound.begin(w.sound.gone(last))
+	}
 	return tsDiscontinuity
 }
 
@@ -584,6 +593,7 @@ const (
 	reasonSize    = "the picture size changed"
 	reasonRange   = "the dynamic range changed"
 	reasonSets    = "the parameter sets changed"
+	reasonLost    = "pictures are missing"
 )
 
 // videoWatch reads the NAL units of an H.264 or H.265 stream, as far as it
@@ -609,13 +619,20 @@ type videoWatch struct {
 	// says to take in its place, nil for none.
 	newSets          bool
 	coded, preferred *string
-	inPES            bool
-	skip             int    // PES header bytes still to skip
-	zeros            int    // zero bytes just seen
-	nal              int    // type of the unit being read, -1 for none
-	unit             []byte // its bytes, for the types read
-	sawIDR           bool   // in the access unit being read
-	sawRecv          bool   // an SEI recovery point in it
+	// group are the parameter sets sent with the last IDR picture of an H.264
+	// copy, and unitSets those of the access unit being read.
+	group, unitSets [][]byte
+	// flagged is set when a copy goes on over a flagged discontinuity, until the
+	// next picture begins, and afterFlag while that one is read: it must be one a
+	// player can begin at, with the parameter sets of the last.
+	flagged, afterFlag bool
+	inPES              bool
+	skip               int    // PES header bytes still to skip
+	zeros              int    // zero bytes just seen
+	nal                int    // type of the unit being read, -1 for none
+	unit               []byte // its bytes, for the types read
+	sawIDR             bool   // in the access unit being read
+	sawRecv            bool   // an SEI recovery point in it
 	// sawPicture is set once a unit of an H.265 picture was seen.
 	sawPicture bool
 	picture    livetv.StreamInfo // the planned picture, updated on a new SPS
@@ -635,13 +652,15 @@ func newVideoWatch(codec string) videoWatch {
 // longer is a stream that stopped, not one that is spaced so.
 const maxKeyframeGap = 30 * pcrHz
 
-// maxUnit bounds what is kept of an H.264 sequence parameter set or SEI, and
+// maxUnit bounds what is kept of an H.264 parameter set or SEI, and
 // maxHEVCUnit of an H.265 one.
 const (
 	maxUnit     = 512
 	maxHEVCUnit = 4096
 	// maxHEVCSets bounds the parameter sets of one copy.
 	maxHEVCSets = 64
+	// maxH264Sets bounds those kept of one H.264 access unit.
+	maxH264Sets = 64
 )
 
 // kept is how much of the unit being read is kept: 0 for one that is not
@@ -650,7 +669,7 @@ func (h *videoWatch) kept() int {
 	switch {
 	case h.hevc && (h.nal >= mpegts.HEVCVPS && h.nal <= mpegts.HEVCPPS || h.nal == mpegts.HEVCPrefixSEI):
 		return maxHEVCUnit
-	case !h.hevc && (h.nal == 7 || h.nal == 6):
+	case !h.hevc && h.nal >= 6 && h.nal <= 8:
 		return maxUnit
 	}
 	return 0
@@ -669,6 +688,7 @@ func (h *videoWatch) payload(pusi bool, data []byte) string {
 		}
 		h.inPES, h.pts, h.header = true, -1, h.header[:0]
 		h.zeros, h.nal = 0, -1
+		h.afterFlag, h.flagged = h.afterFlag || h.flagged, false
 	}
 	if !h.inPES {
 		return ""
@@ -734,8 +754,14 @@ func (h *videoWatch) payload(pusi bool, data []byte) string {
 			if h.keyframe() && !h.sawIDR {
 				h.sawIDR = true
 				h.timeKeyframe()
-				if reason := h.beginHEVCGroup(); reason != "" {
+				if reason := h.beginGroup(); reason != "" {
 					return reason
+				}
+			}
+			if h.afterFlag && h.slice() {
+				h.afterFlag = false
+				if !h.sawIDR {
+					return reasonLost
 				}
 			}
 		}
@@ -749,6 +775,14 @@ func (h *videoWatch) keyframe() bool {
 		return mpegts.HEVCIsIRAP(h.nal)
 	}
 	return h.nal == 5
+}
+
+// slice reports that the unit begun is of a picture.
+func (h *videoWatch) slice() bool {
+	if h.hevc {
+		return h.nal < mpegts.HEVCVPS
+	}
+	return h.nal >= 1 && h.nal <= 5
 }
 
 // timeKeyframe takes the gap from the last IDR picture to this one, as
@@ -773,6 +807,12 @@ func (h *videoWatch) endUnit() string {
 	defer func() { h.nal, h.unit = -1, h.unit[:0] }()
 	if h.hevc {
 		return h.endHEVCUnit()
+	}
+	if h.nal == 7 || h.nal == 8 {
+		set := append([]byte{byte(h.nal)}, h.unit...)
+		if !slices.ContainsFunc(h.unitSets, func(held []byte) bool { return bytes.Equal(held, set) }) && len(h.unitSets) < maxH264Sets {
+			h.unitSets = append(h.unitSets, set)
+		}
 	}
 	switch h.nal {
 	case 7:
@@ -833,10 +873,26 @@ func (h *videoWatch) endHEVCUnit() string {
 	return ""
 }
 
+// beginGroup checks what a random access picture that begins says of the stream.
+func (h *videoWatch) beginGroup() string {
+	if h.hevc {
+		return h.beginHEVCGroup()
+	}
+	if len(h.unitSets) == 0 {
+		return ""
+	}
+	before := h.group
+	h.group = h.unitSets
+	if h.afterFlag && len(before) > 0 && !slices.EqualFunc(before, h.group, bytes.Equal) {
+		return reasonSets
+	}
+	return ""
+}
+
 // beginHEVCGroup checks, at the first unit of a random access picture, what
 // its parameter sets and messages say together.
 func (h *videoWatch) beginHEVCGroup() string {
-	if !h.hevc || h.gather {
+	if h.gather {
 		return ""
 	}
 	if now := cmp.Or(h.preferred, h.coded); now != nil && *now != h.picture.DynamicRange {
@@ -886,7 +942,7 @@ func (h *videoWatch) hasSets() bool {
 func (h *videoWatch) endAccessUnit() string {
 	h.settled = h.settled || h.sawIDR && len(h.sets) > 0
 	open := h.sawRecv && !h.sawIDR
-	h.sawIDR, h.sawRecv = false, false
+	h.sawIDR, h.sawRecv, h.unitSets = false, false, nil
 	if open {
 		return reasonOpenGOP
 	}
